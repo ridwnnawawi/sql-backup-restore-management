@@ -38,5 +38,12 @@ set SBD_TEST_BACKUP_DIR=C:\SQLTEST\Backup
 python src\tests\e2e_test.py
 ```
 
+
 ## Lisensi
-Hak cipta © Ridwan Nawawi. Kode boleh dipelajari; hubungi pemilik untuk pemakaian ulang.
+
+Kode ini memakai **[PolyForm Noncommercial 1.0.0](LICENSE)**, © 2026 Ridwan Nawawi.
+
+- **Boleh gratis:** belajar, riset, uji coba pribadi, serta pemakaian oleh lembaga pendidikan, amal, dan organisasi nirlaba.
+- **Perlu lisensi komersial:** pemakaian oleh bank, BPR, BPRS, koperasi simpan pinjam, lembaga keuangan lain, atau perusahaan mana pun, termasuk pemakaian internal, modifikasi, maupun dijual ulang.
+
+Untuk lisensi komersial, instalasi, dan dukungan, hubungi pemilik lewat [profil GitHub](https://github.com/ridwnnawawi).

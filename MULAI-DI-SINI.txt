@@ -1,4 +1,4 @@
-﻿SQL Backup And Restore Management 3.0
+SQL Backup And Restore Management 3.0
 Backup & Restore SQL Server
 Pengganti SQLBackupAndFTP
 

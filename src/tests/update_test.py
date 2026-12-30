@@ -71,7 +71,7 @@ def main():
         for _ in range(60):
             if (inst / "MULAI-DI-SINI.txt").read_text(errors="replace") != "OLD": break
             time.sleep(1)
-        assert (inst / "MULAI-DI-SINI.txt").read_text(encoding="utf-8").startswith("SQLBackupRestore"), "files not updated"
+        assert (inst / "MULAI-DI-SINI.txt").read_text(encoding="utf-8").startswith("SQL Backup And Restore Management"), "files not updated"
         assert not (ROOT / "Desktop" / "SQLBackupRestore.lnk").exists(), "update must keep 'no desktop shortcut' choice"
         relaunched = "HIT" in poller.communicate(timeout=150)[0]
         print("relaunched:", relaunched); assert relaunched

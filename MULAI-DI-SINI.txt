@@ -1,0 +1,178 @@
+SqlBackupDesk 2.11
+Backup & Restore SQL Server
+Pengganti SQLBackupAndFTP (lanjutan RonaSQL Desktop RC2)
+
+PERSYARATAN
+- Windows 10/11 atau Windows Server 2012 R2 ke atas dengan .NET Framework 4.8
+  (sudah bawaan Windows 10/11; di Windows Server lama pasang dulu dari Microsoft).
+- Akses ke SQL Server (SQL 2008 R2 sampai 2022). Penyedia koneksi bawaan
+  SqlClient. Bila server lama gagal karena TLS, pilih ODBC Driver 17/18 atau
+  "SQL Server (driver lama Windows)" di menu Koneksi.
+
+INSTALASI (DISARANKAN)
+- Jalankan SqlBackupDesk-Setup.exe (minta izin administrator), klik Pasang.
+  Terpasang di C:\Program Files\SqlBackupDesk + shortcut Desktop/Start Menu,
+  dan terdaftar di Settings -> Apps untuk uninstall.
+- Update: jalankan Setup versi baru. Job, jadwal dan riwayat tetap ada.
+- Jadwal lama yang menunjuk ke lokasi EXE sebelumnya diarahkan ulang otomatis
+  saat aplikasi dibuka (job "tanpa login" perlu Terapkan ulang + sandi Windows).
+- Uninstall: Settings -> Apps -> SqlBackupDesk, atau Start Menu -> Uninstall.
+  File backup .bak tidak pernah dihapus; data job hanya dihapus bila dicentang.
+- Untuk TI (tanpa jendela): SqlBackupDesk-Setup.exe /S [/D=C:\Folder] [/firewall]
+  dan Uninstall.exe /uninstall /S [/remove-data]
+- Versi portabel tetap bisa: salin SqlBackupDesk.exe + .exe.config ke folder tetap.
+- Job & sandi tersimpan per akun Windows (%LOCALAPPDATA%\SqlBackupDesk, DPAPI),
+  tidak ikut pindah ke komputer lain.
+
+TAMPILAN BARU (v2.6)
+- Tampilan modern hijau dengan mode Terang / Gelap / Ikuti Windows
+  (Pengaturan -> Tampilan). Memakai Microsoft Edge WebView2 yang sudah ada di
+  Windows 10/11; bila tidak tersedia, aplikasi otomatis memakai tampilan klasik.
+- Installer (v2.7+) memeriksa WebView2 setiap pasang/update dan memasangnya
+  otomatis dari Microsoft bila belum ada (butuh internet). Tanpa internet:
+  tampilan klasik dulu, jalankan Setup lagi nanti.
+- Ada kendala tampilan? Pengaturan -> "Gunakan tampilan klasik". Kembali lagi:
+  Pengaturan -> Tampilan modern. Mesin backup/restore sama persis.
+- Sejak v2.8 jendela pengisian langkah job (koneksi, database, tujuan, jadwal,
+  notifikasi, restore), konfirmasi backup/restore, log dan unduh log juga
+  tampil dalam desain baru dan ikut mode gelap.
+
+BACKUP CLOSING HARI LIBUR (Before / After Closing)
+- Bila jam Windows diubah ke tanggal closing: nama file, Date modified dan
+  tanggal di dalam backup ikut jam itu. Kembalikan jam setelah selesai.
+  Pakai retensi lebih panjang dari lama libur supaya backup lama tidak ikut
+  terhapus saat jam dimajukan.
+- Tanpa mengubah jam: Jalankan backup -> "Tanggal lain (closing / hari libur)"
+  -> isi tanggal & jam -> Keterangan Before/After Closing. Nama file, folder dan
+  Date modified ikut tanggal itu; tanggal di dalam file = waktu asli.
+  Contoh: corebank_20261224_1600_BC.bak (Before Closing), corebank_20261224_1630_AC.bak
+  (After Closing), corebank_20261224_2300.bak (backup biasa). Format nama sejak v2.10:
+  tanggal + jam:menit tanpa detik; dua backup di menit yang sama diberi _2, _3.
+  Dari Telegram: ketuk job -> Jalankan -> Backup / Before Closing / After Closing,
+  atau ketik /backup 1 bc dan /backup 1 ac.
+
+UPDATE OTOMATIS (GitHub Releases)
+- Aplikasi mengecek versi baru 20 detik setelah dibuka lalu tiap 6 jam
+  (bisa dimatikan). Bila ada, tombol "Pengaturan" (kiri bawah) diberi tanda
+  "Update" dan muncul notifikasi di tray. Buka Pengaturan -> Update aplikasi.
+  Cek manual: Pengaturan -> Update aplikasi, atau klik kanan ikon tray ->
+  Cek update.
+- Klik "Update sekarang" -> unduh -> tanda tangan digital diperiksa -> izin
+  admin (UAC) -> aplikasi menutup, terpasang, terbuka lagi. Job/jadwal tetap.
+- Ditolak bila ada backup/restore yang sedang berjalan; coba lagi setelahnya.
+- Merilis versi baru (khusus TI): naikkan Version di src\Core.cs, tulis
+  src\CATATAN-RILIS\v<versi>.txt, jalankan  python src\tools\release.py
+  lalu unggah 2 file dari RILIS\v<versi>\ ke GitHub Releases (tag v<versi>).
+- KUNCI-UPDATE\update-private.xml adalah kunci tanda tangan. SIMPAN cadangannya
+  di tempat aman dan JANGAN diunggah ke GitHub. Tanpa kunci ini, update baru
+  tidak bisa diterima oleh aplikasi yang sudah terpasang.
+
+MULAI
+1. Buka SqlBackupDesk dari Desktop/Start Menu.
+2. Klik "Backup job baru", beri nama, lalu isi setiap langkah. Semua perubahan
+   tersimpan otomatis.
+   1 Koneksi SQL Server   -> isi server lalu Uji koneksi
+   2 Pilih database       -> Muat dari server, centang database
+   3 Backup Full          -> kompresi native + verifikasi (hanya Full)
+   4 Folder di server     -> mis. D:\Backup (dilihat dari server SQL).
+                             Bila SQL di PC lain, isi juga share-nya,
+                             mis. \\SERVER\Backup
+   5 Kompresi & enkripsi  -> ZIP dan/atau AES-256 berkata sandi
+   6 Tujuan penyimpanan   -> Folder/NAS/drive eksternal dan/atau FTP/FTPS,
+                             masing-masing dengan retensi hari
+   7 Jadwal               -> Full harian/mingguan/per jam
+                             (Windows Task Scheduler)
+   8 Notifikasi           -> Telegram dan/atau email
+   9 Lanjutan             -> skrip T-SQL sebelum/sesudah backup
+3. Klik "Jalankan backup". Log tampil langsung; riwayat ada di panel kanan.
+4. Unduh log: ikon panah bawah di judul Riwayat -> Harian / Mingguan / Bulanan /
+   Tahunan -> Job ini atau Semua job -> .txt (lengkap) atau .csv (Excel).
+
+RESTORE (seperti SQLBackupAndFTP)
+- "Restore job baru", atau buka riwayat backup -> "Restore dari backup ini".
+- Sumber backup: folder/NAS/FTP tempat file disimpan (+ sandi bila .hkenc).
+- Titik restore: pilih database lalu file backup (terbaca otomatis dari sumber).
+- Database tujuan: daftar database di server terbaca otomatis. Pilih salah satu
+  untuk ditimpa, atau ketik nama baru untuk uji.
+- Sebelum mulai, ketik: Konfirmasi. Mode Timpa otomatis membuat backup
+  pengaman lebih dahulu.
+- File Diff/Log lama (dari versi sebelumnya/SSMS) tetap bisa di-restore.
+- Opsi: putus koneksi, DBCC CHECKDB, folder kerja (wajib untuk file dari FTP,
+  ZIP atau terenkripsi; harus bisa dibaca oleh layanan SQL Server).
+
+FOLDER PER TAHUN/BULAN OTOMATIS
+- Di Tujuan folder/NAS pilih "Subfolder otomatis", mis. Tahun\Bulan:
+  C:\BACKUP DB\2026\12. Desember\corebank_20261228_2300.bak.zip
+- Folder dibuat sendiri tiap ganti bulan. Retensi dan restore membaca subfolder.
+- "Folder di SQL Server" dan "Folder sama dari PC ini" adalah SATU folder yang
+  sama (dilihat dari 2 komputer), bukan 2 tujuan. Bila SQL Server ada di PC ini,
+  kosongkan "Folder sama dari PC ini".
+
+RESTORE FILE DARI SQLBackupAndFTP / SSMS
+- File .bak/.trn dari aplikasi lain (mis. corebank202612231656.bak) ikut tampil
+  di daftar titik restore. Jenis, database dan waktunya dibaca dari header
+  backup oleh SQL Server.
+- Bisa juga klik "Pilih file..." di dialog Titik restore untuk memilih satu
+  file .bak di mana saja.
+- Belum didukung: ZIP berpassword dan .7z dari SQLBackupAndFTP. Ekstrak dulu
+  dengan 7-Zip menjadi .bak.
+- Retensi SqlBackupDesk tidak pernah menghapus file milik aplikasi lain.
+
+BACKUP & RESTORE DARI HP
+- Klik "Pengaturan" (kiri bawah) -> "Akses dari HP".
+- Bagian "Perangkat terhubung" di atas menampilkan HP/browser yang sedang
+  login ke panel web (nama perangkat, alamat IP, jaringan Wi-Fi/VPN, terakhir
+  aktif) dan chat Telegram yang memakai bot (merah = Chat ID belum diizinkan).
+  Kolom Kontrol: Putuskan (login HP harus PIN lagi), Blokir IP, Buka blokir,
+  Putuskan Chat ID (dihapus dari daftar izin) atau Izinkan. Tampilan klasik:
+  klik kanan baris.
+- SATU bot Telegram hanya boleh aktif di SATU PC. Bila token yang sama dipakai
+  di dua PC, perintah/tombol dijalankan acak oleh salah satunya.
+  Daftar dihitung sejak aplikasi dibuka; Logout di HP menghapusnya.
+- Panel web: centang aktif, isi PIN (min. 6 digit), Simpan. Klik
+  "Izinkan di Firewall" sekali. Buka alamat yang tampil (mis.
+  http://10.0.0.x:8585) dari browser HP yang terhubung Wi-Fi kantor atau
+  NetBird/Tailscale. Bisa "Tambahkan ke layar utama".
+- Bot Telegram (opsional): buat bot KHUSUS di @BotFather, isi token dan Chat ID
+  yang diizinkan. Kirim /start: menu bertombol (Status, Backup, Restore, Log),
+  detail job, progres backup langsung dan ringkasan hasil. Perintah ketik tetap
+  bisa: /jobs  /status  /backup 1  /log 1
+- Restore dari panel web: kartu RESTORE -> "Pilih file & restore" -> pilih
+  file backup -> ketik Konfirmasi + PIN -> Restore sekarang.
+- Restore dari Telegram: /restorejobs -> /restore 1 (daftar file) ->
+  /restore 1 2 (pilih file ke-2) -> kirim /konfirmasi <kode> dalam 3 menit.
+- Job restore (tujuan, timpa, backup pengaman) dibuat dulu di aplikasi PC.
+- Aplikasi harus tetap berjalan (di system tray). Centang "Jalankan otomatis
+  saat Windows login".
+
+IZIN FOLDER (PENTING)
+File .bak ditulis oleh akun layanan SQL Server. Akun Windows yang menjalankan
+SqlBackupDesk perlu izin Modify ke folder backup agar bisa ZIP/enkripsi/
+menyalin/menghapus file lama, contoh (Command Prompt admin):
+  icacls "D:\Backup" /grant "NAMAUSER:(OI)(CI)M"
+Tujuan NAS/share juga harus bisa ditulis akun tersebut.
+
+JADWAL
+- Jadwal tetap berjalan walau aplikasi ditutup.
+- Untuk server: centang "Jalankan walaupun pengguna belum login" dan isi sandi
+  Windows (hanya untuk mendaftarkan tugas, tidak disimpan aplikasi).
+- Jangan memindahkan EXE setelah jadwal dibuat; bila dipindah, buka Jadwal
+  lalu Terapkan lagi.
+
+KEAMANAN
+- Kata sandi SQL/FTP/SMTP/token disimpan dengan Windows DPAPI (per akun).
+- Simpan kata sandi enkripsi backup di tempat aman. Tanpa itu file .hkenc
+  tidak dapat dipulihkan.
+- Data aplikasi: %LOCALAPPDATA%\SqlBackupDesk (job, riwayat, log).
+- Lakukan uji restore ke database baru secara berkala.
+
+KETERBATASAN
+- SFTP (SSH), Google Drive, Dropbox, OneDrive belum didukung. Gunakan NAS/share
+  atau FTP/FTPS (bisa lewat VPN).
+- Email memakai STARTTLS (port 587). SSL implisit port 465 tidak didukung.
+
+PINTASAN: F1 panduan, F5 muat ulang.
+
+SUMBER KODE: folder src (C#, dibangun dengan src\build.cmd memakai csc.exe
+bawaan .NET Framework). Pengujian: src\tests\*.py terhadap instance uji.
+Kode lama RonaSQL RC2 ada di legacy-RonaSQL-RC2.

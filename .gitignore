@@ -1,0 +1,9 @@
+*.exe
+*.exe.config
+src/_build/
+__pycache__/
+RILIS/
+KUNCI-UPDATE/
+*.bak
+*.trn
+*.hkenc

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SqlBackupDesk</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true">
+  <defs>
+    <symbol id="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1D5B9E"/><ellipse cx="15" cy="9.5" rx="8" ry="3" fill="#CFEADB"/><path d="M7 9.5v12c0 1.7 3.6 3 8 3s8-1.3 8-3v-12c0 1.7-3.6 3-8 3s-8-1.3-8-3z" fill="#fff"/><path d="M7 15.5c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="#1D5B9E" stroke-width="1.3"/><circle cx="23" cy="22" r="5.5" fill="#4A9C2D" stroke="#1D5B9E" stroke-width="1.5"/><path d="m20.6 22 1.6 1.6 3.1-3.2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01"/><path d="M10 16h.01"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+  </defs>
+</svg>
+
+<div class="win">
+  <div class="shell">
+    <aside class="side" aria-label="Navigasi job">
+      <div class="brandrow">
+        <svg class="logo"><use href="#logo"/></svg>
+        <div><b>SQL Backup Desk</b><small id="org">SQL Server</small></div>
+      </div>
+      <div class="newbtns">
+        <button class="btn btn-primary" data-act="newBackup"><svg class="i"><use href="#i-plus"/></svg>Backup job baru</button>
+        <button class="btn btn-secondary btn-icon" data-act="newRestore" title="Restore job baru" aria-label="Restore job baru"><svg class="i"><use href="#i-restore"/></svg></button>
+      </div>
+      <nav class="joblist" id="joblist"></nav>
+      <div class="sidefoot">
+        <button class="navbtn" data-act="settings"><svg class="i s18"><use href="#i-settings"/></svg>Pengaturan<span class="badge" id="updBadge" hidden>Update</span></button>
+        <div class="ver" id="ver"></div>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <header class="head" id="head">
+        <div class="t">
+          <div class="eyebrow"><span class="chip" id="chip">BACKUP JOB</span><span id="mode"></span></div>
+          <h1 id="jobTitle"></h1>
+          <div class="meta">
+            <span><svg class="i"><use href="#i-server"/></svg><span class="mono selectable" id="server"></span></span>
+            <span id="lastWrap"><svg class="i" id="lastIc"><use href="#i-check"/></svg><span id="last"></span></span>
+            <span id="nextWrap"><svg class="i"><use href="#i-clock"/></svg><span id="next"></span></span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary" data-act="manage"><svg class="i"><use href="#i-more"/></svg>Kelola</button>
+          <button class="btn btn-primary btn-lg" id="runBtn" data-act="run"><svg class="i"><use href="#i-play"/></svg><span id="runLabel">Jalankan backup</span></button>
+        </div>
+      </header>
+      <div class="scroll" id="scroll">
+        <section class="live" id="live" aria-live="polite">
+          <div class="top"><span class="spinner"></span><b id="liveTitle">Backup sedang berjalan</b><span class="pct num" id="pct"></span></div>
+          <div class="step" id="step"></div>
+          <div class="bar" id="bar"><i id="barfill"></i></div>
+          <div class="warnline" id="liveWarn" hidden></div>
+        </section>
+        <div class="sec-title"><h2 id="stepsTitle">Konfigurasi job</h2><span class="m0 note">Klik baris untuk mengubah · tersimpan otomatis</span></div>
+        <div class="list" id="steps"></div>
+      </div>
+      <div class="empty" id="empty" hidden>
+        <div>
+          <svg class="logo"><use href="#logo"/></svg>
+          <h2>Selamat datang di SqlBackupDesk</h2>
+          <p>Backup otomatis SQL Server ke folder, NAS dan FTP · restore berantai · pantau dari HP</p>
+          <div class="acts">
+            <button class="btn btn-primary btn-lg" data-act="newBackup"><svg class="i"><use href="#i-plus"/></svg>Buat backup job pertama</button>
+            <button class="btn btn-secondary btn-lg" data-act="newRestore"><svg class="i"><use href="#i-restore"/></svg>Buat restore job</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="hist" aria-label="Riwayat" id="hist">
+      <div class="hh"><b>Riwayat</b>
+        <button class="btn btn-ghost btn-icon" data-act="exportLogs" title="Unduh log harian / mingguan / bulanan / tahunan" aria-label="Unduh log"><svg class="i"><use href="#i-download"/></svg></button>
+        <button class="btn btn-ghost btn-icon" data-act="refresh" title="Muat ulang (F5)" aria-label="Muat ulang"><svg class="i"><use href="#i-refresh"/></svg></button>
+      </div>
+      <div class="seg" role="group" aria-label="Filter riwayat" id="histSeg">
+        <button aria-pressed="true" data-f="all">Semua</button><button aria-pressed="false" data-f="bad">Bermasalah</button><button aria-pressed="false" data-f="phone">Dari HP</button>
+      </div>
+      <div class="runs" id="runs"></div>
+      <div class="hf"><button class="btn btn-secondary" data-act="restoreFrom"><svg class="i"><use href="#i-restore"/></svg><span id="restoreLabel">Restore dari file backup…</span></button></div>
+    </aside>
+  </div>
+
+  <footer class="status">
+    <span><span class="live-dot" id="statusDot"></span><span id="statusText" class="selectable">Siap.</span></span>
+    <span class="sp"></span>
+    <span id="sbWeb"><svg class="i14 i"><use href="#i-wifi"/></svg><span></span></span>
+    <span id="sbBot"><svg class="i14 i"><use href="#i-send"/></svg><span></span></span>
+    <span id="sbDev"><svg class="i14 i"><use href="#i-phone"/></svg><span></span></span>
+  </footer>
+</div>
+
+<div class="overlay" id="dlgSettings" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+  <div class="dialog">
+    <div class="dh"><div><h3 id="stTitle">Pengaturan</h3><p>Update aplikasi, akses dari handphone, dan panduan.</p></div>
+      <button class="btn btn-ghost btn-icon x" data-close aria-label="Tutup"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="db">
+      <button class="opt" data-act="update"><span class="ic"><svg class="i s20"><use href="#i-download"/></svg></span><span class="stack"><span class="k">Update aplikasi</span><span class="v" id="optUpdV"></span></span><span id="optUpdT"></span><svg class="muted-ic i"><use href="#i-chev"/></svg></button>
+      <button class="opt" data-act="remote"><span class="ic"><svg class="i s20"><use href="#i-phone"/></svg></span><span class="stack"><span class="k">Akses dari HP</span><span class="v" id="optRemV"></span></span><span id="optRemT"></span><svg class="muted-ic i"><use href="#i-chev"/></svg></button>
+      <button class="opt" data-act="help"><span class="ic"><svg class="i s20"><use href="#i-book"/></svg></span><span class="stack"><span class="k">Panduan</span><span class="v">Membuat backup/restore job, akses HP, dan tips (F1)</span></span><span></span><svg class="muted-ic i"><use href="#i-chev"/></svg></button>
+      <div class="mt22 subhead">Tampilan</div>
+      <div class="m0 seg" role="group" aria-label="Tema" id="themeSeg">
+        <button data-theme="light" aria-pressed="true">Terang</button><button data-theme="dark" aria-pressed="false">Gelap</button><button data-theme="system" aria-pressed="false">Ikuti Windows</button>
+      </div>
+      <p class="note">Ada kendala dengan tampilan baru? <button class="link" data-act="classic">Gunakan tampilan klasik</button></p>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="dlgRemote" role="dialog" aria-modal="true" aria-labelledby="rmTitle">
+  <div class="dialog wide">
+    <div class="dh"><div><h3 id="rmTitle">Akses dari HP</h3><p>Pantau dan jalankan backup dari handphone lewat Wi-Fi kantor/VPN atau Telegram.</p></div>
+      <button class="btn btn-ghost btn-icon x" data-close aria-label="Tutup"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="db">
+      <div class="subhead">Perangkat terhubung <span class="n" id="devN">0</span></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Perangkat</th><th>Lewat</th><th>Alamat · jaringan</th><th class="tr">Terakhir aktif</th><th class="tr">Kontrol</th></tr></thead>
+        <tbody id="devRows"></tbody></table></div>
+      <div class="note">Daftar sejak aplikasi dibuka · login panel web berlaku 8 jam · Logout di HP menghapus perangkat.</div>
+      <div class="callout" id="deniedNote" hidden><svg class="i s18"><use href="#i-alert"/></svg><span></span></div>
+
+      <div class="subhead">Panel web untuk HP</div>
+      <label class="switch"><input type="checkbox" id="fWeb"> Aktifkan panel web (buka di browser HP)</label>
+      <div class="field"><label for="fPort">Port</label><input class="w120 inp num" id="fPort" inputmode="numeric" maxlength="5"></div>
+      <div class="field"><label for="fPin">PIN akses</label><input class="inp" id="fPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off"><div class="hint" id="fPinHint"></div></div>
+      <div class="field"><label>Alamat di HP</label><div class="url selectable" id="fUrls"></div></div>
+      <label class="mt4 switch"><input type="checkbox" id="fPub"> Izinkan dari luar jaringan lokal/VPN (tidak disarankan)</label>
+
+      <div class="subhead">Bot Telegram</div>
+      <label class="switch"><input type="checkbox" id="fBot"> Aktifkan perintah bot Telegram</label>
+      <div class="field"><label for="fTok">Token bot</label><input class="inp" id="fTok" type="password" autocomplete="off"><div class="hint" id="fTokHint"></div></div>
+      <div class="field"><label for="fChats">Chat ID diizinkan</label><input class="inp mono" id="fChats" autocomplete="off"><div class="hint">Pisahkan dengan koma. Kirim /start ke bot untuk melihat Chat ID. Perintah: /jobs /status /backup 1 /restore 1 /log 1</div></div>
+
+      <div class="subhead">Aplikasi</div>
+      <label class="switch"><input type="checkbox" id="fTray"> Tutup jendela = tetap berjalan di system tray</label><br>
+      <label class="mt8 switch"><input type="checkbox" id="fBoot"> Jalankan otomatis saat Windows login (di tray)</label>
+      <div class="err" id="rmErr" role="alert"></div>
+    </div>
+    <div class="df"><div class="left">
+        <button class="btn btn-secondary" data-act="firewall"><svg class="i"><use href="#i-shield"/></svg>Izinkan di Firewall</button>
+        <button class="btn btn-secondary" data-act="openPanel"><svg class="i"><use href="#i-monitor"/></svg>Buka panel</button></div>
+      <button class="btn btn-secondary" data-close>Batal</button><button class="btn btn-primary" data-act="saveRemote">Simpan &amp; terapkan</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"><span class="ok"><svg class="i13b i"><use href="#i-check"/></svg></span><span id="toastText"></span></div>
+<script src="app.js"></script>
+</body>
+</html>

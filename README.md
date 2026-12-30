@@ -47,3 +47,7 @@ Kode ini memakai **[PolyForm Noncommercial 1.0.0](LICENSE)**, © 2026 Ridwan Naw
 - **Perlu lisensi komersial:** pemakaian oleh bank, BPR, BPRS, koperasi simpan pinjam, lembaga keuangan lain, atau perusahaan mana pun, termasuk pemakaian internal, modifikasi, maupun dijual ulang.
 
 Untuk lisensi komersial, instalasi, dan dukungan, hubungi pemilik lewat [profil GitHub](https://github.com/ridwnnawawi).
+
+## Pengembang
+
+Dirancang, diuji, dan dirawat oleh **Ridwan Nawawi**. Sebagian kode ditulis dengan bantuan AI (Claude) dan ditinjau sebelum dirilis.

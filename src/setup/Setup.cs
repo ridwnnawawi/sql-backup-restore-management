@@ -198,7 +198,7 @@ namespace SqlBackupDesk.Setup
             {
                 k.SetValue("DisplayName", AppInfo.Name);
                 k.SetValue("DisplayVersion", AppInfo.Version);
-                k.SetValue("Publisher", AppInfo.Org);
+                k.SetValue("Publisher", AppInfo.Publisher);
                 k.SetValue("InstallLocation", dir);
                 k.SetValue("DisplayIcon", exe + ",0");
                 k.SetValue("UninstallString", "\"" + un + "\" /uninstall");

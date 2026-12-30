@@ -10,6 +10,14 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 
+// Identitas file (Properties > Details) dan installer. Dipakai juga oleh Setup.exe yang mengompilasi Core.cs.
+[assembly: System.Reflection.AssemblyCompany(SqlBackupDesk.AppInfo.Publisher)]
+[assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 " + SqlBackupDesk.AppInfo.Publisher)]
+[assembly: System.Reflection.AssemblyProduct(SqlBackupDesk.AppInfo.Name)]
+[assembly: System.Reflection.AssemblyTitle(SqlBackupDesk.AppInfo.Name)]
+[assembly: System.Reflection.AssemblyFileVersion(SqlBackupDesk.AppInfo.Version + ".0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion(SqlBackupDesk.AppInfo.Version)]
+
 namespace SqlBackupDesk
 {
     public static class AppInfo
@@ -19,6 +27,7 @@ namespace SqlBackupDesk
         // GitHub "owner/repo" that publishes releases with SqlBackupDesk-Setup.exe + .sig (empty = updates off)
         public const string UpdateRepo = "ridwnnawawi/sql-backup-desk";
         public const string Org = "SQL Server";
+        public const string Publisher = "Ridwan Nawawi";
     }
 
     // ---------- Model ----------

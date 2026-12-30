@@ -1,4 +1,4 @@
-// SqlBackupDesk modern UI. Talks to the C# host through chrome.webview (typed commands only).
+// SQLBackupRestore modern UI. Talks to the C# host through chrome.webview (typed commands only).
 // Without the host (opened in a normal browser) it runs on built-in sample data for design review.
 'use strict';
 (function () {
@@ -39,6 +39,25 @@
     $$('#themeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
   }
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => S && applyTheme(S.app.theme));
+  // Warna tema dari Pengaturan: token --brand* untuk mode terang dan gelap (urutan: brand, hover, soft, soft-on, on).
+  // hanya untuk mode contoh di browser (tanpa aplikasi); aplikasi mengirim palet dari Palette (Core.cs)
+  const DEMO_PALETTE = {
+    hijau: { light: ['#006853', '#005543', '#E3F1EC', '#00513F', '#FFFFFF'], dark: ['#3FBF9A', '#5ED1AE', '#0F3A2F', '#A9EBD5', '#032B21'], side: ['#1B4D3E'] },
+    biru: { light: ['#1D5B9E', '#174C84', '#E5EEF8', '#16477C', '#FFFFFF'], dark: ['#6FA8E8', '#93BFF0', '#132F4F', '#C4DBF6', '#0A2340'], side: ['#1B3A5C'] },
+    merah: { light: ['#B42318', '#912018', '#FDECEA', '#8A1C13', '#FFFFFF'], dark: ['#F97066', '#FDA29B', '#3D1411', '#FECDCA', '#3A0A06'], side: ['#5C1D18'] },
+    oranye: { light: ['#B54708', '#93370D', '#FEF0E6', '#8A3A0B', '#FFFFFF'], dark: ['#F5A05A', '#F8B57A', '#3B2410', '#FED7AA', '#3A1A04'], side: ['#5C3216'] },
+    ungu: { light: ['#6941C6', '#53389E', '#F1ECFB', '#4A2F8F', '#FFFFFF'], dark: ['#A78BFA', '#C4B5FD', '#2A1E4A', '#DDD6FE', '#1E1240'], side: ['#3B2A6B'] },
+    grafit: { light: ['#344054', '#1D2939', '#EEF1F5', '#263042', '#FFFFFF'], dark: ['#98A2B3', '#B8C0CC', '#222B38', '#D0D5DD', '#101828'], side: ['#263042'] },
+  };
+  const TOKENS = ['--brand', '--brand-hover', '--brand-soft', '--brand-soft-on', '--brand-on'];
+  let accentSheet = null;
+  function applyAccent(id, pal) {
+    if (!pal || !pal.light) return;
+    $$('#accentSeg button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.accent === id)));
+    if (!accentSheet) { accentSheet = new CSSStyleSheet(); document.adoptedStyleSheets = [...document.adoptedStyleSheets, accentSheet]; }
+    const block = (sel, v) => `${sel}{${TOKENS.map((t, i) => `${t}:${v[i]}`).join(';')};--ring:${v[0]};--sidebar-active:${v[2]};--sidebar-active-fg:${v[3]}}`;
+    accentSheet.replaceSync(block(':root', pal.light) + block('.dark', pal.dark) + `.side-brand{--sidebar:${pal.side[0]}}.dark.side-brand{--sidebar:${pal.side[0]}}`);
+  }
 
   function renderJobs(jobs, curId) {
     if (!changed('jobs', [jobs, curId])) return;
@@ -82,7 +101,10 @@
     const first = !S; S = st;
     const a = st.app, c = st.current;
     applyTheme(a.theme);
-    $('#org').textContent = a.org;
+    applyAccent(a.accent, a.palette);
+    $('#org').textContent = a.org || '';
+    $('#org').hidden = !a.org;
+    const on = $('#orgName'); if (on && document.activeElement !== on) on.value = a.org || '';
     $('#ver').textContent = 'v' + a.version;
     $('#updBadge').hidden = !a.update;
     renderJobs(st.jobs, c && c.id);
@@ -257,7 +279,12 @@
     if (b.dataset.run) { call('openRun', { id: b.dataset.run }).catch(fail); return; }
     if (b.dataset.f) { $$('#histSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); filter = b.dataset.f; if (S && S.current) renderRuns(S.current); return; }
     if (b.dataset.theme) { applyTheme(b.dataset.theme); call('theme', { value: b.dataset.theme }).catch(fail); }
+    if (b.dataset.accent) { call('look', { accent: b.dataset.accent, org: $('#orgName').value }).catch(fail); }
   });
+  // nama kantor disimpan saat kolom ditinggalkan atau Enter ditekan
+  const saveOrg = () => { const v = $('#orgName').value.trim(); if (S && v !== (S.app.org || '')) call('look', { org: v, accent: S.app.accent }).catch(fail); };
+  $('#orgName').addEventListener('change', saveOrg);
+  $('#orgName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveOrg(); } });
   document.addEventListener('contextmenu', e => { if (!e.target.closest('input,.selectable')) e.preventDefault(); });
 
   /* ---------------- host dialogs (WinForms FormDialog mirrored by MainForm.Dialogs.cs) ---------------- */
@@ -444,6 +471,8 @@
       dark: document.documentElement.classList.contains('dark'), font: document.fonts.check('14px Geist'),
       live: $('#live').classList.contains('on'), dialog: (document.querySelector('.overlay.open') || {}).id || null,
       devices: $$('#devRows tr').length, errors: window.__errs,
+      brand: getComputedStyle(document.documentElement).getPropertyValue('--brand').trim().toUpperCase(), org: $('#org').textContent,
+      accent: ($('#accentSeg [aria-checked="true"]') || {}).dataset?.accent || null,
       hostDialogs: Object.values(hostDlgs).map(h => ({ title: h.d.title, items: h.d.items.length, fields: h.el.querySelectorAll('.db [data-id]').length, error: h.d.error }))
     }),
     open: name => name === 'remote' ? openRemote() : openDlg('#dlg' + name[0].toUpperCase() + name.slice(1)),
@@ -459,23 +488,25 @@
     const now = new Date(); const iso = h => new Date(now - h * 3600e3);
     const run = (h, title, line, state, size, extra) => Object.assign({ id: 'r' + h, day: h < 10 ? 'Hari ini' : h < 34 ? 'Kemarin' : 'Senin, 28 Des', time: iso(h).toTimeString().slice(0, 5).replace(':', '.'), title, line, state, size, phone: false, bad: state !== 'ok' }, extra || {});
     const st = {
-      app: { version: '2.6', org: 'SQL Server', theme: localStorage.getItem('demo-theme') || 'light', update: null, status: 'Siap.', web: true, port: 8585, bot: true, devices: 2, autoUpdate: true },
-      jobs: [{ id: 'a', name: 'Backup Harian', kind: 'backup', detail: '10.0.0.9 · 3 DB · 23:00', state: 'ok' }, { id: 'b', name: 'Laporan Mingguan', kind: 'backup', detail: 'localhost\\SQLEXPRESS · 1 DB · mingguan 21:00', state: 'warn' }, { id: 'c', name: 'Uji restore EOM', kind: 'restore', detail: '→ corebankeom_Uji', state: 'ok' }],
+      app: { version: '2.6', org: localStorage.getItem('demo-org') ?? 'Kantor Contoh', accent: localStorage.getItem('demo-accent') || 'biru', palette: DEMO_PALETTE[localStorage.getItem('demo-accent') || 'biru'], theme: localStorage.getItem('demo-theme') || 'light', update: null, status: 'Siap.', web: true, port: 8585, bot: true, devices: 2, autoUpdate: true },
+      jobs: [{ id: 'a', name: 'Backup Harian', kind: 'backup', detail: '10.0.0.5 · 3 DB · 23:00', state: 'ok' }, { id: 'b', name: 'Laporan Mingguan', kind: 'backup', detail: 'localhost\\SQLEXPRESS · 1 DB · mingguan 21:00', state: 'warn' }, { id: 'c', name: 'Uji restore EOM', kind: 'restore', detail: '→ corebankeom_Uji', state: 'ok' }],
       current: {
-        id: 'a', name: 'Backup Harian', kind: 'backup', server: '10.0.0.9,1433', mode: 'Full · terjadwal harian', last: 'Terakhir berhasil · hari ini 06:00 · 3,1 GB', lastState: 'ok', next: 'Berikutnya 23:00', busy: false, runLabel: 'Jalankan backup', restoreLabel: 'Restore dari file backup…',
-        steps: [['server', 'Koneksi SQL Server', '10.0.0.9,1433  ·  SQL Auth (sa)  ·  ODBC Driver 17'], ['db', 'Pilih database', 'corebank, corebankeom, Januari26', '3 DB'], ['check', 'Jenis backup & verifikasi', 'Full  ·  kompresi native  ·  VERIFYONLY + CHECKSUM'], ['folder', 'Folder backup di server', 'D:\\Backup  ·  simpan 7 hari'], ['lock', 'Kompresi & enkripsi', 'ZIP + AES-256 berkata sandi', 'Aktif'], ['drive', 'Tujuan penyimpanan', '\\\\NAS-KANTOR\\SQL   ·   FTPS ftp.contoh.co.id/backup/sql', '2 tujuan'], ['clock', 'Jadwal otomatis', 'Full harian 23:00', 'Aktif'], ['bell', 'Notifikasi', 'Telegram', 'Aktif'], ['code', 'Lanjutan', 'Skrip T-SQL sebelum/sesudah backup (opsional)']].map((s, i) => ({ i, icon: s[0], title: s[1], summary: s[2], badge: s[3] || null, tone: 'ok' })),
+        id: 'a', name: 'Backup Harian', kind: 'backup', server: '10.0.0.5,1433', mode: 'Full · terjadwal harian', last: 'Terakhir berhasil · hari ini 06:00 · 3,1 GB', lastState: 'ok', next: 'Berikutnya 23:00', busy: false, runLabel: 'Jalankan backup', restoreLabel: 'Restore dari file backup…',
+        steps: [['server', 'Koneksi SQL Server', '10.0.0.5,1433  ·  SQL Auth (sa)  ·  ODBC Driver 17'], ['db', 'Pilih database', 'corebank, corebankeom, Januari26', '3 DB'], ['check', 'Jenis backup & verifikasi', 'Full  ·  kompresi native  ·  VERIFYONLY + CHECKSUM'], ['folder', 'Folder backup di server', 'D:\\Backup  ·  simpan 7 hari'], ['lock', 'Kompresi & enkripsi', 'ZIP + AES-256 berkata sandi', 'Aktif'], ['drive', 'Tujuan penyimpanan', '\\\\NAS-KANTOR\\SQL   ·   FTPS ftp.contoh.co.id/backup/sql', '2 tujuan'], ['clock', 'Jadwal otomatis', 'Full harian 23:00', 'Aktif'], ['bell', 'Notifikasi', 'Telegram', 'Aktif'], ['code', 'Lanjutan', 'Skrip T-SQL sebelum/sesudah backup (opsional)']].map((s, i) => ({ i, icon: s[0], title: s[1], summary: s[2], badge: s[3] || null, tone: 'ok' })),
         runs: [run(2, 'Backup Full', 'Full · Berhasil · Terjadwal', 'ok', '3,1 GB'), run(6, 'Backup Full', 'Full · Berhasil · Panel web', 'ok', '3,1 GB', { phone: true }), run(15, 'Backup Full', 'FTP ftp.contoh.co.id: Unable to connect to the remote server', 'fail', '3,0 GB'), run(20, 'Backup Full · AFTER-CLOSING', 'Full · Berhasil · file tgl 28/12 After Closing', 'ok', '3,0 GB'), run(40, 'Backup Full', 'Retensi: 1 file sedang dipakai', 'warn', '2,9 GB')]
       },
       live: null
     };
-    const devices = [{ kind: 'web', key: '10.0.0.41', via: 'Panel web', name: 'HP Android SM-A546E · Chrome', address: '10.0.0.41', detail: 'Wi-Fi/LAN kantor · login 29/12 08:12', online: true, denied: false, seen: true, ago: 'online' },
-      { kind: 'telegram', key: '123456789', via: 'Telegram', name: 'Admin IT @admin_it', address: 'Chat ID 123456789', detail: 'diizinkan · perintah terakhir /status', online: false, denied: false, seen: true, ago: '12 menit lalu' },
+    const devices = [{ kind: 'web', key: '10.0.0.41', via: 'Panel web', name: 'HP Android Android · Chrome', address: '10.0.0.41', detail: 'Wi-Fi/LAN kantor · login 29/12 08:12', online: true, denied: false, seen: true, ago: 'online' },
+      { kind: 'telegram', key: '123456789', via: 'Telegram', name: 'Ridwan Nawawi @contoh', address: 'Chat ID 123456789', detail: 'diizinkan · perintah terakhir /status', online: false, denied: false, seen: true, ago: '12 menit lalu' },
       { kind: 'telegram', key: '6029184412', via: 'Telegram', name: 'Chat 6029184412', address: 'Chat ID 6029184412', detail: 'DITOLAK (belum diizinkan) · perintah terakhir /start', online: false, denied: true, seen: true, ago: 'kemarin 21:40' }];
     const push = () => setTimeout(() => receive({ type: 'state', data: JSON.parse(JSON.stringify(st)) }), 0);
     demo = {
       postMessage(m) {
         let data = null;
         if (m.cmd === 'theme') { st.app.theme = m.args.value; localStorage.setItem('demo-theme', m.args.value); }
+        if (m.cmd === 'look') { st.app.accent = m.args.accent || st.app.accent; st.app.org = m.args.org ?? st.app.org; localStorage.setItem('demo-accent', st.app.accent); localStorage.setItem('demo-org', st.app.org); }
+        st.app.palette = DEMO_PALETTE[st.app.accent];
         if (m.cmd === 'select') { const j = st.jobs.find(x => x.id === m.args.id); st.current.name = j.name; st.current.id = j.id; st.current.kind = j.kind; }
         if (m.cmd === 'remote.get') data = { web: true, port: 8585, pinSet: true, pub: false, bot: true, tokenSet: true, chats: '123456789', tray: true, boot: true, urls: ['http://10.0.0.83:8585'], status: '', devices };
         if (m.cmd === 'remote.save') data = { status: 'Panel web aktif di port 8585. Bot Telegram aktif.' };

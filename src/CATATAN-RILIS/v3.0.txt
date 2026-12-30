@@ -1,0 +1,9 @@
+﻿SQL Backup And Restore Management 3.0
+=====================================
+
+Nama baru untuk SQL Backup Desk. Satu aplikasi untuk semua kantor.
+
+- Pengaturan > Nama kantor & warna: isi nama kantor (tampil di menu samping, judul jendela, panel HP, pesan Telegram/email) dan pilih warna tema Hijau, Biru, Merah, Oranye, Ungu, atau Grafit. Semua warna terbaca jelas di mode terang dan gelap.
+- Pindah dari instalasi lama lewat import.json: job, riwayat, log, pengaturan, dan sandi (DPAPI) ikut pindah; jadwal Windows lama didaftarkan ulang dengan nama baru.
+- Keamanan: restore dari panel HP hanya lewat Tailscale/NetBird; restore lewat Telegram wajib /konfirmasi <kode> <PIN panel> dan pesan PIN dihapus; bot hanya melayani chat pribadi yang diizinkan; kode konfirmasi acak kriptografis; update menolak installer versi lama dan mengunci installer sampai dijalankan; batas tebakan PIN total 20 kali per jam.
+- Contoh data di tampilan pratinjau memakai alamat dan nama netral.

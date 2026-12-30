@@ -1,4 +1,4 @@
-// SqlBackupDesk - log viewer, phone/remote settings, guide
+// SQLBackupRestore - log viewer, phone/remote settings, guide
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -9,7 +9,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public static class Windows2
     {
@@ -213,7 +213,7 @@ namespace SqlBackupDesk
         public static string LogsText(List<RunRecord> runs, string period)
         {
             var sb = new StringBuilder();
-            sb.AppendLine(AppInfo.Name + " " + AppInfo.Version + " · Log proses · " + period);
+            sb.AppendLine(AppInfo.Title + " " + AppInfo.Version + " · Log proses · " + period);
             sb.AppendLine("Komputer: " + Environment.MachineName + " · dibuat " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
             sb.AppendLine(runs.Count + " proses · berhasil " + runs.Count(x => x.State == "ok") + " · peringatan " + runs.Count(x => x.State == "warn") + " · gagal " + runs.Count(x => x.State == "fail" || x.State == "partial" || x.State == "lost"));
             sb.AppendLine();
@@ -274,11 +274,27 @@ namespace SqlBackupDesk
             parts.Add(st.BotEnabled ? "Bot Telegram aktif" : "Bot Telegram mati");
             add("remote", Theme.IcPhone, "Akses dari HP", string.Join(" · ", parts) + " · perangkat terhubung",
                 n > 0 ? n + " perangkat" : null, Theme.Ok);
+            add("look", Theme.IcEdit, "Nama kantor & warna", (string.IsNullOrEmpty(st.OrgName) ? "Nama kantor belum diisi" : st.OrgName) + " · warna " + Palette.Label(st.Accent), null, Theme.Ok);
             add("help", Theme.IcHelp, "Panduan", "Langkah membuat backup/restore job, akses HP, dan tips (F1)", null, Theme.Ok);
-            if (modernAvailable) add("modern", Theme.IcRefresh, "Tampilan modern", "Kembali ke tampilan baru (hijau, mode terang/gelap)", "Baru", Theme.Ok);
+            if (modernAvailable) add("modern", Theme.IcRefresh, "Tampilan modern", "Kembali ke tampilan baru (mode terang/gelap)", "Baru", Theme.Ok);
             d.Finish(null);
             d.ShowDialog(owner);
             return pick;
+        }
+
+        // Nama kantor dan warna tema (tampilan klasik: warna berlaku setelah aplikasi dibuka ulang)
+        public static bool Look(IWin32Window owner)
+        {
+            var s = Store.Settings();
+            var d = new FormDialog("Nama kantor & warna", "Nama kantor tampil di menu samping, judul jendela, panel HP, dan pesan Telegram/email.", 560);
+            var org = d.AddText("Nama kantor", s.OrgName ?? "", false, "Kosongkan bila tidak ingin ditampilkan.", 100);
+            var acc = d.AddCombo("Warna tema", Palette.Labels, Math.Max(0, Array.IndexOf(Palette.Ids, Palette.Norm(s.Accent))));
+            d.AddNote("Semua pilihan warna terbaca jelas di mode terang dan gelap. Tampilan klasik memakai warna baru setelah aplikasi dibuka ulang.");
+            d.Finish("Simpan");
+            if (d.ShowDialog(owner) != DialogResult.OK) return false;
+            s.OrgName = org.Text.Trim(); s.Accent = Palette.Ids[Math.Max(0, acc.SelectedIndex)];
+            Store.SaveSettings(s); Theme.ApplyAccent(s.Accent);
+            return true;
         }
 
         public static string Ago(DateTime t)
@@ -328,8 +344,8 @@ namespace SqlBackupDesk
                     menu.Items.Clear();
                     Action<string, string, string> add = (text, act, ask) => menu.Items.Add(text, null, (s2, e2) =>
                     {
-                        if (ask != null && MessageBox.Show(d, ask, AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
-                        try { MessageBox.Show(d, svc.DeviceAction(x.Kind, x.Key, act), AppInfo.Name); } catch (Exception ex) { MessageBox.Show(d, ex.Message, AppInfo.Name); }
+                        if (ask != null && MessageBox.Show(d, ask, AppInfo.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                        try { MessageBox.Show(d, svc.DeviceAction(x.Kind, x.Key, act), AppInfo.Title); } catch (Exception ex) { MessageBox.Show(d, ex.Message, AppInfo.Title); }
                         fill();
                     });
                     if (x.Kind == "web") { add("Putuskan koneksi " + x.Key, "kick", null); add("Blokir IP " + x.Key, "block", "Blokir " + x.Key + " dari panel web?"); }
@@ -364,7 +380,7 @@ namespace SqlBackupDesk
             var pub = d.AddCheck("Izinkan dari luar jaringan lokal/VPN (tidak disarankan)", s.WebAllowPublic);
             var urls = d.AddNote("Alamat di HP: " + string.Join("   atau   ", RemoteService.LocalUrls(s.WebPort)), Theme.Side, true);
             port.ValueChanged += (a, b) => urls.Text = "Alamat di HP: " + string.Join("   atau   ", RemoteService.LocalUrls((int)port.Value));
-            d.AddNote("HP harus terhubung ke Wi-Fi kantor yang sama, atau lewat NetBird/Tailscale. Dari HP bisa menjalankan backup dan restore (restore wajib ketik Konfirmasi + PIN ulang; di Telegram dengan kode sekali pakai). Simpan ke layar utama HP agar terasa seperti aplikasi.");
+            d.AddNote("HP harus terhubung ke Wi-Fi kantor yang sama, atau lewat NetBird/Tailscale. Dari HP bisa menjalankan backup; restore wajib ketik Konfirmasi + PIN ulang dan hanya lewat Tailscale/NetBird (di Telegram: kode sekali pakai + PIN). Simpan ke layar utama HP agar terasa seperti aplikasi.");
             d.AddSection("Bot Telegram");
             var bot = d.AddCheck("Aktifkan perintah bot Telegram", s.BotEnabled, false);
             var tok = d.AddText("Token bot", "", true, string.IsNullOrEmpty(s.BotToken) ? "Buat bot khusus lewat @BotFather (jangan pakai bot yang dipakai aplikasi lain)." : "Token tersimpan. Kosongkan jika tidak berubah.");
@@ -382,7 +398,7 @@ namespace SqlBackupDesk
             d.OnOk = () =>
             {
                 var err = ApplyRemote(s, svc, web.Checked, (int)port.Value, pin.Text, pub.Checked, bot.Checked, tok.Text, chats.Text, tray.Checked, boot.Checked,
-                    () => MessageBox.Show(d, PublicWarning, AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes);
+                    () => MessageBox.Show(d, PublicWarning, AppInfo.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes);
                 if (err != null) { if (err.Length > 0) d.Error(err); return false; }
                 return true;
             };
@@ -439,7 +455,7 @@ namespace SqlBackupDesk
         // ---------- guide ----------
         public static void Help(IWin32Window owner)
         {
-            var d = new FormDialog("Panduan " + AppInfo.Name, "Versi " + AppInfo.Version + " · pengganti SQLBackupAndFTP" + "", 760);
+            var d = new FormDialog("Panduan " + AppInfo.Title, "Versi " + AppInfo.Version + " · pengganti SQLBackupAndFTP" + (string.IsNullOrEmpty(AppInfo.Org) ? "" : " · " + AppInfo.Org), 760);
             var box = d.AddFull(new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Font = Theme.F(14), BackColor = Color.White, BorderStyle = BorderStyle.None }, Theme.S(470));
             box.Text = string.Join("\r\n", new[] {
                 "BACKUP JOB",
@@ -471,7 +487,7 @@ namespace SqlBackupDesk
                 "TIPS",
                 "• Jadwal berjalan walau aplikasi ditutup. Centang 'Jalankan walaupun pengguna belum login' untuk server.",
                 "• Selalu uji restore ke database baru secara berkala, lalu periksa hasil DBCC CHECKDB.",
-                "• Data profil: %LOCALAPPDATA%\\SqlBackupDesk. Kata sandi dilindungi Windows DPAPI per akun.",
+                "• Data profil: %LOCALAPPDATA%\\SQLBackupRestore. Kata sandi dilindungi Windows DPAPI per akun.",
                 "",
                 "TAMPILAN",
                 "• Pengaturan → Tampilan: Terang, Gelap, atau Ikuti Windows. Ada kendala? Pengaturan → Gunakan tampilan klasik.",

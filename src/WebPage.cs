@@ -1,13 +1,27 @@
-// SqlBackupDesk - mobile web panel (served on the LAN by RemoteService)
-namespace SqlBackupDesk
+// SQLBackupRestore - mobile web panel (served on the LAN by RemoteService)
+namespace SQLBackupRestore
 {
     public static class WebPage
     {
+        // Halaman dengan warna tema dan nama kantor dari Pengaturan (dibaca tiap kali halaman diminta).
+        public static string Render()
+        {
+            var st = Store.Settings(); var side = Palette.Side(st.Accent); var light = Palette.Light(st.Accent);
+            var org = System.Net.WebUtility.HtmlEncode((st.OrgName ?? "").Trim());
+            return Html.Replace("--g:#1B4D3E;--g2:#24614F;--gold:#3BAA78;", "--g:" + side[0] + ";--g2:" + side[1] + ";--gold:" + light[0] + ";")
+                .Replace("content=\"#1B4D3E\"", "content=\"" + side[0] + "\"")
+                .Replace("Panel backup dari HP</div>", (org.Length > 0 ? org + " · " : "") + "Panel backup dari HP</div>");
+        }
+        public static string Manifest()
+        {
+            var c = Palette.Side(Store.Settings().Accent)[0];
+            return "{\"name\":\"SQL Backup And Restore Management\",\"short_name\":\"SQL Backup\",\"display\":\"standalone\",\"background_color\":\"" + c + "\",\"theme_color\":\"" + c + "\",\"start_url\":\"/\"}";
+        }
         public const string Html = @"<!doctype html>
 <html lang=""id""><head><meta charset=""utf-8"">
 <meta name=""viewport"" content=""width=device-width,initial-scale=1,viewport-fit=cover"">
 <meta name=""theme-color"" content=""#1B4D3E""><link rel=""manifest"" href=""/manifest.json"">
-<title>SqlBackupDesk</title>
+<title>SQL Backup And Restore Management</title>
 <style>
 :root{--g:#1B4D3E;--g2:#24614F;--gold:#3BAA78;--bg:#F4F7F5;--ink:#1E2B27;--mut:#6A7A75;--line:#DFE8E3;--ok:#2E8B57;--bad:#C0392B;--warn:#C7820C}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -44,7 +58,7 @@ input{font:inherit;width:100%;padding:13px 14px;border:1px solid var(--line);bor
 pre{white-space:pre-wrap;font:12px/1.5 Consolas,monospace;overflow:auto;flex:1;background:#F7F9F8;border-radius:10px;padding:10px;margin:10px 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;display:none;max-width:90%}
 </style></head><body>
-<header><div class=""row""><div class=""logo"">H</div><div><h1>SqlBackupDesk</h1><div class=""sub"" id=""host"">Panel backup dari HP</div></div></div></header>
+<header><div class=""row""><div class=""logo"">S</div><div><h1>SQL Backup &amp; Restore</h1><div class=""sub"" id=""host"">Panel backup dari HP</div></div></div></header>
 <main id=""app""></main>
 <div id=""modal"" onclick=""if(event.target==this)closeLog()""><div class=""sheet""><b id=""mt""></b><pre id=""ml""></pre><button class=""sec"" onclick=""closeLog()"">Tutup</button></div></div>
 <div id=""rmodal"" onclick=""if(event.target==this)closeR()""><div class=""sheet""><b id=""rt""></b><div class=""meta"" id=""rsub""></div><div id=""rlist""></div><div id=""rconf""></div><button class=""sec"" onclick=""closeR()"">Batal</button></div></div>
@@ -72,7 +86,7 @@ async function load(){let s;try{s=await api('/api/state')}catch(e){return false}
   for(const j of s.restores){const l=j.last;const busy=l&&l.state=='run';
    h+='<div class=""card job""><h2>'+esc(j.name)+'</h2><div class=""meta"">Tujuan: <b>'+esc(j.target)+'</b> @ '+esc(j.server)+(j.overwrite?' · <span style=""color:var(--bad)"">TIMPA</span>':' · database baru')+'</div><div class=""meta"">Sumber: '+esc(j.source)+'</div>';
    h+='<div class=""last"">'+(l?'<span class=""pill '+esc(l.state)+'"">'+esc(l.stateName)+'</span><span class=""meta"">'+when(l.start)+' · '+esc(l.trigger)+'</span>':'<span class=""meta"">Belum pernah dijalankan</span>')+'</div>';
-   h+='<div class=""btns""><button class=""pri"" '+(busy?'disabled':'')+' onclick=""openR(\''+j.id+'\')"">'+(busy?'Sedang berjalan…':'Pilih file &amp; restore')+'</button></div></div>';
+   h+=s.secure?'<div class=""btns""><button class=""pri"" '+(busy?'disabled':'')+' onclick=""openR(\''+j.id+'\')"">'+(busy?'Sedang berjalan…':'Pilih file &amp; restore')+'</button></div></div>':'<div class=""meta"">🔒 Restore dari HP hanya lewat Tailscale/NetBird (VPN terenkripsi).</div></div>';
    R[j.id]=j}}
  h+='<div class=""sect"">RIWAYAT TERBARU</div><div class=""card"">';
  if(!s.runs.length)h+='<div class=""meta"">Belum ada riwayat.</div>';

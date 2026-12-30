@@ -3,7 +3,7 @@ import json, os, subprocess, shutil, sys
 from pathlib import Path
 from datetime import datetime, timedelta
 
-EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SqlBackupDesk.exe")
+EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SQLBackupRestore.exe")
 DATA = Path(os.environ.get("TMPDIR", r"C:\Temp")) / "hsb-shot-data"
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else DATA / "shots")
 
@@ -37,7 +37,7 @@ def build_data():
                      "Bytes": [512000000, 3100000000, 210000000, 48000000][i % 4], "Pid": os.getpid() if s == "run" else 0, "Error": "", "Items": []})
     for r in runs:
         (DATA / "runs" / (r["Id"] + ".json")).write_text(json.dumps(r), encoding="utf-8")
-        log = ["10:00:00  INFO   SqlBackupDesk 2.1 · memulai backup Log · job Backup Harian · Terjadwal",
+        log = ["10:00:00  INFO   SQLBackupRestore 2.1 · memulai backup Log · job Backup Harian · Terjadwal",
                "10:00:01  OK     Terhubung ke 10.0.0.9,1433 · Standard Edition (64-bit) 10.50.6000.34",
                "10:00:01  INFO   corebank: Full → D:\\Backup\\corebank_20261228_100001_FULL.bak"]
         log += [f"10:00:{2+k:02d}  INFO   SQL: {10*(k+1)} percent processed." for k in range(4 if r["State"] == "run" else 10)]
@@ -52,14 +52,14 @@ def build_data():
             else:
                 log += ["10:00:18  OK     Tersalin ke \\\\NAS-KANTOR\\SQL\\2026\\12. Desember · SHA-256 cocok", "10:00:20  OK     Selesai · Berhasil"]
         (DATA / "logs" / (r["Id"] + ".log")).write_text("\n".join(log) + "\n", encoding="utf-8")
-    env = dict(os.environ, SQLBACKUPDESK_DATA=str(DATA), SQLBACKUPDESK_SHOT_UPDATE="2.2", SQLBACKUPDESK_CLASSIC="1")
+    env = dict(os.environ, SQLBACKUPRESTORE_DATA=str(DATA), SQLBACKUPRESTORE_SHOT_UPDATE="2.2", SQLBACKUPRESTORE_CLASSIC="1")
     return env
 
 def main():
     env = build_data()
     for w, h, name in [(1400, 860, "main.png"), (1100, 700, "main-small.png")]:
         subprocess.run([EXE, "--screenshot", str(OUT / name), "--w", str(w), "--h", str(h)], env=env, check=True, timeout=60)
-    subprocess.run([EXE, "--shot-dialogs", str(OUT)], env=dict(env, SQLBACKUPDESK_SHOT_WAIT=os.environ.get("SHOT_WAIT", "")), check=True, timeout=400)
+    subprocess.run([EXE, "--shot-dialogs", str(OUT)], env=dict(env, SQLBACKUPRESTORE_SHOT_WAIT=os.environ.get("SHOT_WAIT", "")), check=True, timeout=400)
     # empty state
     shutil.rmtree(DATA / "jobs"); (DATA / "jobs").mkdir()
     subprocess.run([EXE, "--screenshot", str(OUT / "empty.png"), "--w", "1300", "--h", "800"], env=env, check=True, timeout=60)

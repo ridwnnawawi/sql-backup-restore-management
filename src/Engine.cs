@@ -1,4 +1,4 @@
-// SqlBackupDesk - backup and restore engines (run in their own process: --run / --restore)
+// SQLBackupRestore - backup and restore engines (run in their own process: --run / --restore)
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public static class Engine
     {
@@ -137,7 +137,7 @@ namespace SqlBackupDesk
             fileTime = asOf; fileLabel = label;
             if (asOf.HasValue || label.Length > 0) { r.FileDate = asOf.HasValue ? asOf.Value.ToString("s") : ""; r.FileLabel = label; Store.SaveRun(r); }
             var log = new RunLog(r.Id);
-            log.Info(AppInfo.Name + " " + AppInfo.Version + " · memulai backup " + Util.ModeName(type) + " · job " + j.Name + " · " + Util.TriggerName(trigger));
+            log.Info(AppInfo.Title + " " + AppInfo.Version + " · memulai backup " + Util.ModeName(type) + " · job " + j.Name + " · " + Util.TriggerName(trigger));
             if (asOf.HasValue) log.Info("Tanggal di nama file: " + asOf.Value.ToString("dddd, dd MMMM yyyy HH:mm", Util.Id) + " (diatur manual; jam Windows " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + ")" + (label.Length > 0 ? " · " + BackupFile.LabelText(label) : ""));
             else if (label.Length > 0) log.Info("Keterangan di nama file: " + BackupFile.LabelText(label));
             int ok = 0, fail = 0, warn = 0;
@@ -346,7 +346,7 @@ namespace SqlBackupDesk
         {
             var r = NewRecord(j, "restore", trigger);
             var log = new RunLog(r.Id);
-            log.Info(AppInfo.Name + " " + AppInfo.Version + " · memulai restore · job " + j.Name);
+            log.Info(AppInfo.Title + " " + AppInfo.Version + " · memulai restore · job " + j.Name);
             var err = Validate(j);
             if (err == null && string.IsNullOrEmpty(point ?? j.PointFile)) err = "Pilih file / titik restore terlebih dahulu.";
             if (err != null) { log.Error(err); r.State = "fail"; r.Error = err; return Finish(j, r, log); }

@@ -1,4 +1,4 @@
-// SqlBackupDesk - SQL access, storage transfer, notifications, Task Scheduler
+// SQLBackupRestore - SQL access, storage transfer, notifications, Task Scheduler
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -11,7 +11,7 @@ using System.Net;
 using System.Net.Mail;
 using System.Text;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public class DbInfo { public string Name; public string Recovery; public long SizeMb; }
 
@@ -309,16 +309,16 @@ namespace SqlBackupDesk
             if (d.Type == "ftp")
             {
                 FtpMkdirs(d);
-                var leaf = "sqlbackupdesk-test-" + Util.RandomHex(3) + ".txt";
+                var leaf = "sqlbackuprestore-test-" + Util.RandomHex(3) + ".txt";
                 var r = Ftp(d, FtpUrl(d, leaf), WebRequestMethods.Ftp.UploadFile);
-                var data = Encoding.UTF8.GetBytes("SqlBackupDesk test " + DateTime.Now.ToString("s"));
+                var data = Encoding.UTF8.GetBytes("SQLBackupRestore test " + DateTime.Now.ToString("s"));
                 using (var s = r.GetRequestStream()) s.Write(data, 0, data.Length);
                 using (r.GetResponse()) { }
                 FtpSimple(d, FtpUrl(d, leaf), WebRequestMethods.Ftp.DeleteFile, null);
                 return;
             }
             if (!Directory.Exists(d.Path)) throw new Exception("Folder tidak ditemukan: " + d.Path);
-            var t = Util.Join(d.Path, "sqlbackupdesk-test-" + Util.RandomHex(3) + ".tmp");
+            var t = Util.Join(d.Path, "sqlbackuprestore-test-" + Util.RandomHex(3) + ".tmp");
             File.WriteAllText(t, "test"); File.Delete(t);
         }
     }
@@ -341,7 +341,7 @@ namespace SqlBackupDesk
         {
             using (var m = new MailMessage())
             {
-                m.From = new MailAddress(string.IsNullOrEmpty(j.MailFrom) ? j.SmtpUser : j.MailFrom, AppInfo.Name);
+                m.From = new MailAddress(string.IsNullOrEmpty(j.MailFrom) ? j.SmtpUser : j.MailFrom, AppInfo.Title);
                 foreach (var to in (j.MailTo ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)) m.To.Add(to.Trim());
                 m.Subject = subject; m.Body = body; m.BodyEncoding = Encoding.UTF8; m.SubjectEncoding = Encoding.UTF8;
                 using (var c = new SmtpClient(j.SmtpHost, j.SmtpPort > 0 ? j.SmtpPort : 587))
@@ -356,7 +356,7 @@ namespace SqlBackupDesk
         {
             var sb = new StringBuilder();
             string icon = r.State == "ok" ? "✅" : r.State == "warn" ? "⚠️" : "❌";
-            sb.AppendLine(icon + " " + AppInfo.Name + " · " + j.Name);
+            sb.AppendLine(icon + " " + AppInfo.Title + (string.IsNullOrEmpty(AppInfo.Org) ? "" : " · " + AppInfo.Org) + " · " + j.Name);
             sb.AppendLine(Util.ModeName(r.Type) + " · " + Util.StateName(r.State) + " · " + Util.TriggerName(r.Trigger));
             sb.AppendLine("Server: " + r.Server);
             sb.AppendLine("Mulai: " + r.Start.Replace("T", " ") + "  Selesai: " + (r.End ?? "").Replace("T", " "));
@@ -375,7 +375,7 @@ namespace SqlBackupDesk
             }
             if (j.MailEnabled && (!j.MailOnlyFail || failed))
             {
-                try { Mail(j, "[" + AppInfo.Name + "] " + Util.StateName(r.State) + " · " + j.Name, text); log.Ok("Email konfirmasi terkirim."); }
+                try { Mail(j, "[" + AppInfo.Title + "] " + Util.StateName(r.State) + " · " + j.Name, text); log.Ok("Email konfirmasi terkirim."); }
                 catch (Exception ex) { log.Warn("Email gagal dikirim: " + ex.Message); }
             }
         }
@@ -385,6 +385,13 @@ namespace SqlBackupDesk
     public static class Scheduler
     {
         static string TaskName(Job j, string type) { return AppInfo.Name + "-" + j.Id + "-" + type; }
+        // Jadwal dari instalasi lama yang dipindahkan (Pengaturan LegacyTaskPrefix); null = tidak ada.
+        static string LegacyName(Job j, string type)
+        {
+            var p = Store.Settings().LegacyTaskPrefix;
+            return string.IsNullOrEmpty(p) || p == AppInfo.Name ? null : p + "-" + j.Id + "-" + type;
+        }
+        static IEnumerable<string> Names(Job j, string type) { yield return TaskName(j, type); var l = LegacyName(j, type); if (l != null) yield return l; }
         static dynamic Service()
         {
             dynamic svc = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service"));
@@ -395,12 +402,12 @@ namespace SqlBackupDesk
         public static void RemoveExtra(Job j)
         {
             dynamic folder = Service().GetFolder("\\");
-            foreach (var t in new[] { "diff", "log" }) { try { folder.DeleteTask(TaskName(j, t), 0); } catch { } }
+            foreach (var t in new[] { "diff", "log" }) foreach (var n in Names(j, t)) { try { folder.DeleteTask(n, 0); } catch { } }
         }
         public static void Remove(Job j)
         {
             dynamic folder = Service().GetFolder("\\");
-            foreach (var t in new[] { "full", "diff", "log" }) { try { folder.DeleteTask(TaskName(j, t), 0); } catch { } }
+            foreach (var t in new[] { "full", "diff", "log" }) foreach (var n in Names(j, t)) { try { folder.DeleteTask(n, 0); } catch { } }
         }
         static string Boundary(string hhmm)
         {
@@ -420,7 +427,7 @@ namespace SqlBackupDesk
             dynamic svc = Service();
             dynamic folder = svc.GetFolder("\\");
             dynamic def = svc.NewTask(0);
-            def.RegistrationInfo.Description = AppInfo.Name + " · " + j.Name + " · " + Util.ModeName(type == "full" ? j.FullType : type);
+            def.RegistrationInfo.Description = AppInfo.Title + " · " + j.Name + " · " + Util.ModeName(type == "full" ? j.FullType : type);
             def.RegistrationInfo.Author = AppInfo.Name;
             def.Settings.Enabled = true;
             def.Settings.StartWhenAvailable = true;
@@ -475,15 +482,17 @@ namespace SqlBackupDesk
             {
                 bool stale = false;
                 foreach (var t in new[] { "full", "diff", "log" })
-                {
-                    try
+                    foreach (var n in Names(j, t))
                     {
-                        dynamic task = folder.GetTask(TaskName(j, t));
-                        string path = task.Definition.Actions[1].Path;
-                        if (!string.Equals(path, exe, StringComparison.OrdinalIgnoreCase)) stale = true;
+                        try
+                        {
+                            dynamic task = folder.GetTask(n);
+                            string path = task.Definition.Actions[1].Path;
+                            // jadwal lama (nama dari instalasi sebelumnya) selalu didaftarkan ulang dengan nama baru
+                            if (n != TaskName(j, t) || !string.Equals(path, exe, StringComparison.OrdinalIgnoreCase)) stale = true;
+                        }
+                        catch { }
                     }
-                    catch { }
-                }
                 if (!stale) continue;
                 if (j.RunLoggedOff) { manual.Add(j.Name); continue; }
                 try { Apply(j, null); fixedN++; } catch { manual.Add(j.Name); }
@@ -506,7 +515,7 @@ namespace SqlBackupDesk
                 DateTime best = DateTime.MaxValue;
                 foreach (var t in new[] { "full", "diff", "log" })
                 {
-                    try { dynamic task = folder.GetTask(TaskName(j, t)); DateTime n = task.NextRunTime; if (n.Year > 2000 && n < best) best = n; } catch { }
+                    foreach (var name in Names(j, t)) { try { dynamic task = folder.GetTask(name); DateTime n = task.NextRunTime; if (n.Year > 2000 && n < best) best = n; } catch { } }
                 }
                 return best == DateTime.MaxValue ? (DateTime?)null : best;
             }

@@ -1,4 +1,4 @@
-// SqlBackupDesk - step dialogs
+// SQLBackupRestore - step dialogs
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -6,7 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public static class Dialogs
     {
@@ -28,7 +28,7 @@ namespace SqlBackupDesk
         public static bool Connection(IWin32Window owner, Job j)
         {
             var d = new FormDialog("Koneksi SQL Server", j.IsRestore ? "Server tujuan tempat database akan dipulihkan." : "Server sumber yang databasenya akan dibackup.", 640);
-            var server = d.AddText("Server / instance", j.Server, false, "Contoh: localhost, .\\SQLEXPRESS, SERVER\\INSTANCE, 10.0.0.9,1433");
+            var server = d.AddText("Server / instance", j.Server, false, "Contoh: localhost, .\\SQLEXPRESS, SERVER\\INSTANCE, 10.0.0.5,1433");
             var prov = d.AddCombo("Penyedia koneksi", Sql.ProviderNames, Array.IndexOf(Sql.ProviderIds, j.Provider ?? "sqlclient"));
             var auth = d.AddCombo("Autentikasi", new[] { "Windows Authentication", "SQL Server Authentication" }, j.Auth == "sql" ? 1 : 0);
             var user = d.AddText("Pengguna SQL", j.User);
@@ -129,7 +129,7 @@ namespace SqlBackupDesk
             var lv = d.AddFolder("Folder sama dari PC ini", j.LocalView, "Kosongkan bila aplikasi berjalan di komputer SQL Server. Bila SQL di komputer lain, isi share-nya, mis. \\\\SQL-KANTOR\\Backup. Diperlukan untuk ZIP, enkripsi, tujuan penyimpanan dan retensi.");
             var keep = d.AddNumber("Simpan di server", j.ServerKeepDays, 0, 3650, "hari  (0 = simpan semua)");
             var del = d.AddCheck("Hapus .bak di server setelah tersimpan di semua tujuan", j.DeleteServerBak);
-            d.AddNote("Retensi hanya menghapus file buatan SqlBackupDesk untuk database job ini (pola nama DB_YYYYMMDD_HHMM[_BC/_AC], juga pola lama DB_YYYYMMDD_HHMMSS_JENIS). Backup Full terbaru selalu dipertahankan.", null, true);
+            d.AddNote("Retensi hanya menghapus file buatan SQLBackupRestore untuk database job ini (pola nama DB_YYYYMMDD_HHMM[_BC/_AC], juga pola lama DB_YYYYMMDD_HHMMSS_JENIS). Backup Full terbaru selalu dipertahankan.", null, true);
             d.OnOk = () =>
             {
                 if (!Util.IsAbsPath(sf.Text.Trim())) { d.Error("Gunakan path absolut seperti D:\\Backup atau \\\\NAS\\Backup."); return false; }
@@ -149,7 +149,7 @@ namespace SqlBackupDesk
             var enc = d.AddCheck("Enkripsi AES-256 dengan kata sandi (.hkenc)", j.EncryptFile, false);
             var p1 = d.AddText("Kata sandi", "", true, string.IsNullOrEmpty(j.FilePass) ? null : "Kosongkan jika tidak berubah.");
             var p2 = d.AddText("Ulangi kata sandi", "", true);
-            d.AddNote("Enkripsi memakai AES-256-CBC + HMAC-SHA256, kunci diturunkan dengan PBKDF2 (200.000 iterasi). File .hkenc dibuka otomatis oleh Restore job SqlBackupDesk.\n\nSIMPAN KATA SANDI DI TEMPAT AMAN. Tanpa kata sandi, backup tidak dapat dipulihkan.", Theme.Warn, true);
+            d.AddNote("Enkripsi memakai AES-256-CBC + HMAC-SHA256, kunci diturunkan dengan PBKDF2 (200.000 iterasi). File .hkenc dibuka otomatis oleh Restore job SQLBackupRestore.\n\nSIMPAN KATA SANDI DI TEMPAT AMAN. Tanpa kata sandi, backup tidak dapat dipulihkan.", Theme.Warn, true);
             Action sync = () => { p1.Enabled = p2.Enabled = enc.Checked; };
             enc.CheckedChanged += (s, e) => sync(); sync();
             d.OnOk = () =>
@@ -201,7 +201,7 @@ namespace SqlBackupDesk
             d.AddFootButton("Folder/NAS", Theme.IcAdd, () => { var x = new Destination { Type = "folder" }; if (Destination(d, x)) { work.Add(x); fill(); list.SelectedIndex = work.Count - 1; status.Text = ""; } });
             d.AddFootButton("FTP", Theme.IcAdd, () => { var x = new Destination { Type = "ftp", Path = "/backup" }; if (Destination(d, x)) { work.Add(x); fill(); list.SelectedIndex = work.Count - 1; status.Text = ""; } });
             d.AddFootButton("Ubah", Theme.IcEdit, () => { if (list.SelectedItem != null) edit((Destination)list.SelectedItem); });
-            d.AddFootButton("Hapus", Theme.IcDelete, () => { if (list.SelectedItem != null && MessageBox.Show(d, "Hapus tujuan ini dari job? File yang sudah ada tidak dihapus.", AppInfo.Name, MessageBoxButtons.YesNo) == DialogResult.Yes) { work.Remove((Destination)list.SelectedItem); fill(); } });
+            d.AddFootButton("Hapus", Theme.IcDelete, () => { if (list.SelectedItem != null && MessageBox.Show(d, "Hapus tujuan ini dari job? File yang sudah ada tidak dihapus.", AppInfo.Title, MessageBoxButtons.YesNo) == DialogResult.Yes) { work.Remove((Destination)list.SelectedItem); fill(); } });
             list.DoubleClick += (s, e) => { if (list.SelectedItem != null) edit((Destination)list.SelectedItem); };
             d.OnOk = () => { j.Destinations = work; return true; };
             d.Finish("Terapkan");
@@ -230,8 +230,8 @@ namespace SqlBackupDesk
                 path = d.AddFolder("Folder", x.Path, "Contoh: C:\\BACKUP DB, E:\\Cadangan SQL atau \\\\NAS\\Backup\\SQL. Akun Windows yang menjalankan jadwal perlu akses tulis.");
                 if (!forRestore)
                 {
-                    subVals = SqlBackupDesk.Destination.SubFolderPresets.Select(p => p[0]).ToList();
-                    var names = SqlBackupDesk.Destination.SubFolderPresets.Select(p => p[1]).ToList();
+                    subVals = SQLBackupRestore.Destination.SubFolderPresets.Select(p => p[0]).ToList();
+                    var names = SQLBackupRestore.Destination.SubFolderPresets.Select(p => p[1]).ToList();
                     var cur = x.SubFolder ?? "";
                     if (!subVals.Contains(cur)) { subVals.Add(cur); names.Add("Pola sendiri  ·  " + cur); }
                     subBox = d.AddCombo("Subfolder otomatis", names.ToArray(), subVals.IndexOf(cur));
@@ -257,7 +257,7 @@ namespace SqlBackupDesk
                 var t = read(); status.ForeColor = Theme.Muted; status.Text = "Menguji…"; Busy(d, true);
                 try
                 {
-                    if (forRestore) { var n = await Task.Run(() => Transfer.List(t, true).Count); status.Text = "✓ Terbaca · " + n + " file backup ditemukan (SqlBackupDesk, SQLBackupAndFTP, .bak lain)"; }
+                    if (forRestore) { var n = await Task.Run(() => Transfer.List(t, true).Count); status.Text = "✓ Terbaca · " + n + " file backup ditemukan (SQLBackupRestore, SQLBackupAndFTP, .bak lain)"; }
                     else { await Task.Run(() => Transfer.Test(t)); status.Text = "✓ Berhasil menulis dan menghapus file uji."; }
                     status.ForeColor = Theme.Ok;
                 }
@@ -361,8 +361,8 @@ namespace SqlBackupDesk
                 {
                     await Task.Run(() =>
                     {
-                        if (t.TgEnabled) { try { Notify.Telegram(Store.Unprotect(t.TgToken), t.TgChat, "✅ Uji notifikasi " + AppInfo.Name + " · " + t.Name); res.Add("Telegram ✓"); } catch (Exception ex) { res.Add("Telegram gagal: " + ex.Message); } }
-                        if (t.MailEnabled) { try { Notify.Mail(t, "[" + AppInfo.Name + "] Uji email", "Email uji dari " + AppInfo.Name + " · job " + t.Name); res.Add("Email ✓"); } catch (Exception ex) { res.Add("Email gagal: " + ex.Message); } }
+                        if (t.TgEnabled) { try { Notify.Telegram(Store.Unprotect(t.TgToken), t.TgChat, "✅ Uji notifikasi " + AppInfo.Title + " · " + t.Name); res.Add("Telegram ✓"); } catch (Exception ex) { res.Add("Telegram gagal: " + ex.Message); } }
+                        if (t.MailEnabled) { try { Notify.Mail(t, "[" + AppInfo.Title + "] Uji email", "Email uji dari " + AppInfo.Title + " · job " + t.Name); res.Add("Email ✓"); } catch (Exception ex) { res.Add("Email gagal: " + ex.Message); } }
                     });
                     status.ForeColor = res.Any(x => x.Contains("gagal")) ? Theme.Bad : Theme.Ok;
                     status.Text = res.Count == 0 ? "Aktifkan Telegram atau email terlebih dahulu." : string.Join("  ·  ", res);
@@ -401,7 +401,7 @@ namespace SqlBackupDesk
             var type = d.AddCombo("Jenis sumber", new[] { "Folder lokal / NAS / share", "Server FTP / FTPS" }, j.Source.Type == "ftp" ? 1 : 0);
             var info = d.AddNote(SourceLabel(j));
             var p1 = d.AddText("Sandi dekripsi", "", true, string.IsNullOrEmpty(j.FilePass) ? "Diperlukan bila file berakhiran .hkenc." : "Tersimpan. Kosongkan jika tidak berubah.");
-            d.AddNote("Terbaca: file SqlBackupDesk (.bak/.trn, .zip, .hkenc), file SQLBackupAndFTP (mis. corebank202612231656.bak) dan file .bak/.trn lain. Jenis file dari aplikasi lain dibaca dari header backup oleh SQL Server.", null, true);
+            d.AddNote("Terbaca: file SQLBackupRestore (.bak/.trn, .zip, .hkenc), file SQLBackupAndFTP (mis. corebank202612231656.bak) dan file .bak/.trn lain. Jenis file dari aplikasi lain dibaca dari header backup oleh SQL Server.", null, true);
             var src = j.Source.Clone();
             d.AddFootButton("Atur lokasi…", Theme.IcFolder, () =>
             {
@@ -631,7 +631,7 @@ namespace SqlBackupDesk
                 dt.Enabled = manual;
                 var when = manual ? dt.Value : DateTime.Now;
                 var name = BackupFile.Make(db0, when, "FULL", lbl.SelectedIndex == 0 ? null : FileLabels[lbl.SelectedIndex]);
-                var sub = j.Destinations.Where(x => x.Type == "folder" && !string.IsNullOrEmpty(x.SubFolder)).Select(x => SqlBackupDesk.Destination.ExpandSub(x.SubFolder, when, db0)).FirstOrDefault();
+                var sub = j.Destinations.Where(x => x.Type == "folder" && !string.IsNullOrEmpty(x.SubFolder)).Select(x => SQLBackupRestore.Destination.ExpandSub(x.SubFolder, when, db0)).FirstOrDefault();
                 prev.Text = (fullRun ? "" : "Tanggal lain hanya untuk backup Full.\n") + "Nama file:  " + (sub != null ? sub + "\\" : "") + name
                     + (manual ? "\nTanggal file: " + when.ToString("dddd, dd MMMM yyyy  HH:mm", Util.Id) + (when.Date != DateTime.Today ? "   (hari ini " + DateTime.Now.ToString("dd MMMM yyyy", Util.Id) + ")" : "") : "");
             };

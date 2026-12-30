@@ -1,5 +1,5 @@
-// SqlBackupDesk - modern UI: WebView2 hosts the embedded HTML app (src/ui), the C# engine stays the same.
-// The WinForms UI remains as fallback (no WebView2 runtime, SQLBACKUPDESK_CLASSIC=1, or "Tampilan klasik").
+// SQLBackupRestore - modern UI: WebView2 hosts the embedded HTML app (src/ui), the C# engine stays the same.
+// The WinForms UI remains as fallback (no WebView2 runtime, SQLBACKUPRESTORE_CLASSIC=1, or "Tampilan klasik").
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,7 +9,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     // Managed WebView2 DLLs are embedded in the exe (single-file app); the native loader is extracted to the data folder.
     public static class WebAssets
@@ -59,7 +59,7 @@ namespace SqlBackupDesk
 
     public class WebUi
     {
-        public const string Host = "app.sqlbackupdesk";
+        public const string Host = "app.sqlbackuprestore";
         static readonly string Origin = "https://" + Host + "/";
         readonly MainForm form;
         WebView2 view;
@@ -90,7 +90,7 @@ namespace SqlBackupDesk
                 view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = background };
                 form.Controls.Add(view); view.BringToFront();
                 var opts = new CoreWebView2EnvironmentOptions { Language = "id-ID" };   // date pickers in Indonesian (dd/mm/yyyy)
-                var dbg = Environment.GetEnvironmentVariable("SQLBACKUPDESK_WEB_DEBUG_PORT");
+                var dbg = Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_WEB_DEBUG_PORT");
                 if (!string.IsNullOrEmpty(dbg)) opts.AdditionalBrowserArguments = "--remote-debugging-port=" + int.Parse(dbg);
                 var env = await CoreWebView2Environment.CreateAsync(null, Store.P("webview2"), opts);
                 await view.EnsureCoreWebView2Async(env);

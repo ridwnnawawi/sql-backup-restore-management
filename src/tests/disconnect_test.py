@@ -3,10 +3,10 @@ Runs the real exe (--device-action, --serve) on a temporary data folder; no admi
 import base64, hashlib, json, os, shutil, subprocess, time, urllib.request, urllib.error
 from pathlib import Path
 
-EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SqlBackupDesk.exe")
+EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SQLBackupRestore.exe")
 DATA = Path(os.environ.get("TMPDIR", r"C:\Temp")) / "hsb-disconnect-data"
 PORT = 18599; PIN = "135790"
-ENV = dict(os.environ, SQLBACKUPDESK_DATA=str(DATA), SQLBACKUPDESK_BIND="127.0.0.1")
+ENV = dict(os.environ, SQLBACKUPRESTORE_DATA=str(DATA), SQLBACKUPRESTORE_BIND="127.0.0.1")
 
 def settings(): return json.loads((DATA / "settings.json").read_text(encoding="utf-8-sig"))
 def act(*a):

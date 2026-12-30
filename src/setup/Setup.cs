@@ -1,6 +1,6 @@
-// SqlBackupDesk - installer / uninstaller (Setup.exe). Built with csc.exe from .NET Framework 4.8.
-// Usage:  SqlBackupDesk-Setup.exe            interactive install / update
-//         SqlBackupDesk-Setup.exe /S [/D=dir] [/firewall]   silent install
+// SQLBackupRestore - installer / uninstaller (Setup.exe). Built with csc.exe from .NET Framework 4.8.
+// Usage:  SQLBackupRestore-Setup.exe            interactive install / update
+//         SQLBackupRestore-Setup.exe /S [/D=dir] [/firewall]   silent install
 //         Uninstall.exe /uninstall [/S]       (registered in Settings -> Apps)
 //         /test-root <dir>                    sandbox for automated tests (no admin, no HKLM, no firewall)
 // Every install/update checks the Microsoft Edge WebView2 Runtime (modern UI) and installs it silently when missing
@@ -19,7 +19,7 @@ using System.Security.Principal;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace SqlBackupDesk.Setup
+namespace SQLBackupRestore.Setup
 {
     public class Paths
     {
@@ -31,20 +31,20 @@ namespace SqlBackupDesk.Setup
             if (Test)
             {
                 InstallDir = Path.Combine(testRoot, "Program Files", AppInfo.Name);
-                StartMenu = Path.Combine(testRoot, "StartMenu", AppInfo.Name);
+                StartMenu = Path.Combine(testRoot, "StartMenu", AppInfo.Title);
                 Desktop = Path.Combine(testRoot, "Desktop");
             }
             else
             {
                 InstallDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), AppInfo.Name);
-                StartMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), AppInfo.Name);
+                StartMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), AppInfo.Title);
                 Desktop = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
             }
         }
         public RegistryKey UninstallKey(bool write)
         {
             const string sub = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + AppInfo.Name;
-            if (Test) return write ? Registry.CurrentUser.CreateSubKey(@"Software\SqlBackupDeskSetupTest\" + AppInfo.Name) : Registry.CurrentUser.OpenSubKey(@"Software\SqlBackupDeskSetupTest\" + AppInfo.Name);
+            if (Test) return write ? Registry.CurrentUser.CreateSubKey(@"Software\SQLBackupRestoreSetupTest\" + AppInfo.Name) : Registry.CurrentUser.OpenSubKey(@"Software\SQLBackupRestoreSetupTest\" + AppInfo.Name);
             var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
             return write ? hklm.CreateSubKey(sub) : hklm.OpenSubKey(sub);
         }
@@ -123,7 +123,7 @@ namespace SqlBackupDesk.Setup
             return null;
         }
 
-        static string TestEnv(Paths p, string name) { return p.Test ? Environment.GetEnvironmentVariable("SQLBACKUPDESK_TEST_WV2" + name) : null; }
+        static string TestEnv(Paths p, string name) { return p.Test ? Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_TEST_WV2" + name) : null; }
 
         static void Pumped(Action work)
         {
@@ -142,7 +142,7 @@ namespace SqlBackupDesk.Setup
             if (ver != null) { step("WebView2 Runtime " + ver + " sudah terpasang"); return null; }
             if (p.Test && !forceMissing) return null; // tests never install software on the real machine
             const string fallback = " Aplikasi tetap bisa dipakai dengan tampilan klasik. Jalankan Setup ini lagi saat ada internet untuk memasang tampilan modern.";
-            var file = Path.Combine(Path.GetTempPath(), "SqlBackupDesk-WebView2Setup-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".exe");
+            var file = Path.Combine(Path.GetTempPath(), "SQLBackupRestore-WebView2Setup-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".exe");
             try
             {
                 step("Mengunduh Microsoft Edge WebView2 Runtime");
@@ -186,17 +186,17 @@ namespace SqlBackupDesk.Setup
             if (!string.Equals(Path.GetFullPath(self), Path.GetFullPath(un), StringComparison.OrdinalIgnoreCase)) File.Copy(self, un, true);
             var exe = Path.Combine(dir, AppInfo.Name + ".exe");
             step("Membuat shortcut");
-            Shortcut(Path.Combine(p.StartMenu, AppInfo.Name + ".lnk"), exe, null, exe, "Backup & Restore SQL Server");
-            Shortcut(Path.Combine(p.StartMenu, "Panduan " + AppInfo.Name + ".lnk"), Path.Combine(dir, "MULAI-DI-SINI.txt"), null, exe, "Panduan " + AppInfo.Name);
-            Shortcut(Path.Combine(p.StartMenu, "Uninstall " + AppInfo.Name + ".lnk"), un, "/uninstall", un, "Hapus " + AppInfo.Name);
-            var desk = Path.Combine(p.Desktop, AppInfo.Name + ".lnk");
+            Shortcut(Path.Combine(p.StartMenu, AppInfo.Title + ".lnk"), exe, null, exe, "Backup & Restore SQL Server");
+            Shortcut(Path.Combine(p.StartMenu, "Panduan " + AppInfo.Title + ".lnk"), Path.Combine(dir, "MULAI-DI-SINI.txt"), null, exe, "Panduan " + AppInfo.Title);
+            Shortcut(Path.Combine(p.StartMenu, "Uninstall " + AppInfo.Title + ".lnk"), un, "/uninstall", un, "Hapus " + AppInfo.Title);
+            var desk = Path.Combine(p.Desktop, AppInfo.Title + ".lnk");
             if (desktop) Shortcut(desk, exe, null, exe, "Backup & Restore SQL Server");
             else if (File.Exists(desk)) File.Delete(desk);
             step("Mendaftarkan ke Apps & features");
             long kb = new DirectoryInfo(dir).GetFiles().Sum(f => f.Length) / 1024;
             using (var k = p.UninstallKey(true))
             {
-                k.SetValue("DisplayName", AppInfo.Name);
+                k.SetValue("DisplayName", AppInfo.Title);
                 k.SetValue("DisplayVersion", AppInfo.Version);
                 k.SetValue("Publisher", AppInfo.Publisher);
                 k.SetValue("InstallLocation", dir);
@@ -235,7 +235,7 @@ namespace SqlBackupDesk.Setup
             }
             step("Menghapus shortcut");
             try { if (Directory.Exists(p.StartMenu)) Directory.Delete(p.StartMenu, true); } catch { }
-            try { var d = Path.Combine(p.Desktop, AppInfo.Name + ".lnk"); if (File.Exists(d)) File.Delete(d); } catch { }
+            try { var d = Path.Combine(p.Desktop, AppInfo.Title + ".lnk"); if (File.Exists(d)) File.Delete(d); } catch { }
             if (!p.Test)
             {
                 Run("netsh", "advfirewall firewall delete rule name=\"" + FirewallRule + "\"");
@@ -253,13 +253,13 @@ namespace SqlBackupDesk.Setup
             if (File.Exists(unPath) || Directory.Exists(dir))
                 try { Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 4 127.0.0.1 >nul & del /f /q \"" + unPath + "\" & rmdir \"" + dir + "\"") { CreateNoWindow = true, UseShellExecute = false }); } catch { }
             try { if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir); } catch { }
-            if (p.Test) { try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\SqlBackupDeskSetupTest\" + AppInfo.Name, false); } catch { } }
+            if (p.Test) { try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\SQLBackupRestoreSetupTest\" + AppInfo.Name, false); } catch { } }
             else using (var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
                 try { hklm.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + AppInfo.Name, false); } catch { }
             if (removeData)
             {
                 step("Menghapus data job dan riwayat");
-                var data = Environment.GetEnvironmentVariable("SQLBACKUPDESK_DATA");
+                var data = Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_DATA");
                 if (string.IsNullOrEmpty(data)) data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppInfo.Name);
                 try { if (Directory.Exists(data)) Directory.Delete(data, true); } catch { }
             }
@@ -312,7 +312,7 @@ namespace SqlBackupDesk.Setup
             paths = p; this.uninstall = uninstall; UninstallDir = uninstallDir;
             AutoScaleMode = AutoScaleMode.None; Font = Theme.F(14); BackColor = Color.White;
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
-            Text = (uninstall ? "Uninstall " : "Pasang ") + AppInfo.Name + " " + AppInfo.Version;
+            Text = (uninstall ? "Uninstall " : "Pasang ") + AppInfo.Title + " " + AppInfo.Version;
             using (var b = Theme.Logo(64)) Icon = Icon.FromHandle(b.GetHicon());
             ClientSize = new Size(Theme.S(600), Theme.S(uninstall ? 380 : 460));
             var head = new Panel { Dock = DockStyle.Top, Height = Theme.S(96), BackColor = Theme.Side };
@@ -320,7 +320,7 @@ namespace SqlBackupDesk.Setup
             {
                 var g = e.Graphics; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                 using (var l = Theme.Logo(Theme.S(52))) g.DrawImage(l, Theme.S(24), Theme.S(22));
-                Theme.Text(g, (uninstall ? "Hapus " : "Pasang ") + AppInfo.Name, Theme.Semi(21), Color.White, new Rectangle(Theme.S(90), Theme.S(20), Theme.S(480), Theme.S(32)), Theme.Left);
+                Theme.Text(g, (uninstall ? "Hapus " : "Pasang ") + AppInfo.Title, Theme.Semi(21), Color.White, new Rectangle(Theme.S(90), Theme.S(20), Theme.S(480), Theme.S(32)), Theme.Left);
                 Theme.Text(g, "Versi " + AppInfo.Version + " · Backup & Restore SQL Server · " + AppInfo.Org, Theme.F(13), Theme.SideText, new Rectangle(Theme.S(90), Theme.S(52), Theme.S(490), Theme.S(24)), Theme.Left);
             };
             Controls.Add(head);
@@ -337,7 +337,7 @@ namespace SqlBackupDesk.Setup
                 y += Theme.S(46);
                 c1 = Check("Buat shortcut di Desktop", true, x, ref y, w);
                 c2 = Check("Izinkan akses panel HP di Windows Firewall (jaringan Private/Domain)", false, x, ref y, w);
-                c3 = Check("Jalankan " + AppInfo.Name + " setelah selesai", true, x, ref y, w);
+                c3 = Check("Jalankan " + AppInfo.Title + " setelah selesai", true, x, ref y, w);
             }
             else
             {
@@ -379,7 +379,7 @@ namespace SqlBackupDesk.Setup
             if (!uninstall && (!Path.IsPathRooted(dir) || dir.IndexOfAny(Path.GetInvalidPathChars()) >= 0)) { MessageBox.Show(this, "Folder instalasi tidak valid."); return; }
             while (Ops.Running(paths.Test ? dir : null).Length > 0)
             {
-                if (MessageBox.Show(this, AppInfo.Name + " masih berjalan (mungkin di system tray atau backup terjadwal).\n\nTutup aplikasi lewat ikon tray → Keluar, tunggu backup selesai, lalu klik Retry.", Text, MessageBoxButtons.RetryCancel, MessageBoxIcon.Warning) != DialogResult.Retry) return;
+                if (MessageBox.Show(this, AppInfo.Title + " masih berjalan (mungkin di system tray atau backup terjadwal).\n\nTutup aplikasi lewat ikon tray → Keluar, tunggu backup selesai, lalu klik Retry.", Text, MessageBoxButtons.RetryCancel, MessageBoxIcon.Warning) != DialogResult.Retry) return;
             }
             ok.Enabled = cancel.Enabled = false; bar.Visible = true; bar.Value = 0; UseWaitCursor = true;
             Ops.Pump = Application.DoEvents;
@@ -388,7 +388,7 @@ namespace SqlBackupDesk.Setup
                 if (uninstall) Ops.Uninstall(paths, dir, c1.Checked, c2.Checked, Step);
                 else Ops.Install(paths, dir, c1.Checked, c2.Checked, Step);
                 bar.Value = bar.Maximum; status.ForeColor = Theme.Ok;
-                status.Text = uninstall ? "✓ " + AppInfo.Name + " sudah dihapus." : "✓ " + AppInfo.Name + " " + AppInfo.Version + " terpasang di " + dir;
+                status.Text = uninstall ? "✓ " + AppInfo.Title + " sudah dihapus." : "✓ " + AppInfo.Title + " " + AppInfo.Version + " terpasang di " + dir;
                 if (!uninstall && Ops.Note != null) { status.ForeColor = Theme.Warn; status.Text = "✓ Terpasang di " + dir + ". " + Ops.Note; }
                 done = true; ok.Text = "Selesai"; ok.Kind = HButton.Kinds.Primary; ok.Enabled = true; cancel.Visible = false;
             }
@@ -424,7 +424,7 @@ namespace SqlBackupDesk.Setup
                     if (silent) { p.WaitForExit(); return p.ExitCode; }
                     return 0;
                 }
-                catch { if (!silent) MessageBox.Show("Instalasi membutuhkan hak administrator.", AppInfo.Name); return 5; }
+                catch { if (!silent) MessageBox.Show("Instalasi membutuhkan hak administrator.", AppInfo.Title); return 5; }
             }
             // Uninstaller must not run from the folder it deletes: copy to TEMP and relaunch.
             if (uninstall && runDir == null)
@@ -432,7 +432,7 @@ namespace SqlBackupDesk.Setup
                 var me = Assembly.GetExecutingAssembly().Location;
                 var dir = Path.GetDirectoryName(me);
                 if (!string.Equals(Path.GetFileName(me), "Uninstall.exe", StringComparison.OrdinalIgnoreCase)) dir = paths.Installed() ?? paths.InstallDir;
-                var tmp = Path.Combine(Path.GetTempPath(), "SqlBackupDesk-uninstall-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".exe");
+                var tmp = Path.Combine(Path.GetTempPath(), "SQLBackupRestore-uninstall-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".exe");
                 File.Copy(me, tmp, true);
                 var a2 = "/uninstall /uninstall-run \"" + dir + "\"" + (silent ? " /S" : "") + (Has(args, "/remove-data") ? " /remove-data" : "") + (testRoot != null ? " /test-root \"" + testRoot + "\"" : "");
                 var p = Process.Start(new ProcessStartInfo(tmp, a2) { UseShellExecute = false });
@@ -465,10 +465,10 @@ namespace SqlBackupDesk.Setup
                             // the app closes itself right after starting us: wait for it (and for running backups) to finish
                             var until = DateTime.Now.AddSeconds(90);
                             while (Ops.Running(target).Length > 0 && DateTime.Now < until) System.Threading.Thread.Sleep(500);
-                            if (Ops.Running(target).Length > 0) throw new Exception(AppInfo.Name + " masih berjalan; update dibatalkan.");
+                            if (Ops.Running(target).Length > 0) throw new Exception(AppInfo.Title + " masih berjalan; update dibatalkan.");
                         }
                         // an update keeps the user's earlier choice for the desktop shortcut
-                        bool desk = !Has(args, "/nodesktop") && (!update || paths.Installed() == null || File.Exists(Path.Combine(paths.Desktop, AppInfo.Name + ".lnk")));
+                        bool desk = !Has(args, "/nodesktop") && (!update || paths.Installed() == null || File.Exists(Path.Combine(paths.Desktop, AppInfo.Title + ".lnk")));
                         Ops.Install(paths, target, desk, Has(args, "/firewall"), s => { });
                         if (Ops.Note != null) Console.Error.WriteLine(Ops.Note);
                         if (Has(args, "/relaunch")) LaunchUnelevated(Path.Combine(target, AppInfo.Name + ".exe"), paths);
@@ -479,7 +479,7 @@ namespace SqlBackupDesk.Setup
                     Console.Error.WriteLine(ex.Message); code = 1;
                     if (Has(args, "/update") && !uninstall)
                     {
-                        if (!paths.Test) MessageBox.Show("Update " + AppInfo.Name + " gagal: " + ex.Message + "\n\nVersi lama tetap dipakai.", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        if (!paths.Test) MessageBox.Show("Update " + AppInfo.Title + " gagal: " + ex.Message + "\n\nVersi lama tetap dipakai.", AppInfo.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         var old = Path.Combine(paths.Installed() ?? paths.InstallDir, AppInfo.Name + ".exe");
                         if (Has(args, "/relaunch") && File.Exists(old)) LaunchUnelevated(old, paths);
                     }

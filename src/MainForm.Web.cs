@@ -1,4 +1,4 @@
-// SqlBackupDesk - main window: bridge between the modern UI (WebView2, src/ui) and the existing job logic
+// SQLBackupRestore - main window: bridge between the modern UI (WebView2, src/ui) and the existing job logic
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public partial class MainForm
     {
@@ -165,7 +165,8 @@ namespace SqlBackupDesk
             return new Dictionary<string, object>
             {
                 { "app", new Dictionary<string, object> {
-                    { "version", AppInfo.Version }, { "org", AppInfo.Org }, { "theme", string.IsNullOrEmpty(st.UiTheme) ? "light" : st.UiTheme },
+                    { "version", AppInfo.Version }, { "org", AppInfo.Org }, { "accent", Palette.Norm(st.Accent) },
+                    { "palette", new Dictionary<string, object> { { "light", Palette.Light(st.Accent) }, { "dark", Palette.Dark(st.Accent) }, { "side", Palette.Side(st.Accent) } } }, { "theme", string.IsNullOrEmpty(st.UiTheme) ? "light" : st.UiTheme },
                     { "update", pendingUpdate == null ? null : pendingUpdate.Version }, { "status", status },
                     { "web", st.WebEnabled && !string.IsNullOrEmpty(st.PinHash) }, { "port", st.WebPort }, { "bot", st.BotEnabled && !string.IsNullOrEmpty(st.BotToken) },
                     { "devices", ConnectedCount() }, { "autoUpdate", st.AutoUpdateCheck } } },
@@ -220,6 +221,16 @@ namespace SqlBackupDesk
                         var t = S(a, "value"); if (t != "light" && t != "dark" && t != "system") return null;
                         var s = Store.Settings(); s.UiTheme = t; Store.SaveSettings(s); PushState(); return null;
                     }
+                case "look":
+                    {
+                        // nama kantor + warna tema; tampilan klasik ikut setelah aplikasi dibuka ulang
+                        var s = Store.Settings();
+                        var org = (S(a, "org") ?? "").Trim(); if (org.Length > 100) org = org.Substring(0, 100);
+                        s.OrgName = org; s.Accent = Palette.Norm(S(a, "accent"));
+                        Store.SaveSettings(s); Theme.ApplyAccent(s.Accent);
+                        Text = AppInfo.Title + (string.IsNullOrEmpty(AppInfo.Org) ? "" : " · " + AppInfo.Org);
+                        PushState(); return null;
+                    }
                 case "classic":
                     {
                         var s = Store.Settings(); s.ClassicUi = true; Store.SaveSettings(s);
@@ -232,7 +243,7 @@ namespace SqlBackupDesk
                     {
                         var s = Store.Settings();
                         var err = Windows2.ApplyRemote(s, remote, B(a, "web"), N(a, "port"), S(a, "pin"), B(a, "pub"), B(a, "bot"), S(a, "tok"), S(a, "chats"), B(a, "tray"), B(a, "boot"),
-                            () => MessageBox.Show(this, Windows2.PublicWarning, AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes);
+                            () => MessageBox.Show(this, Windows2.PublicWarning, AppInfo.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes);
                         if (err == "") return new Dictionary<string, object> { { "cancelled", true } };
                         if (err != null) throw new InvalidOperationException(err);
                         SetStatus(string.IsNullOrEmpty(remote.Status) ? "Pengaturan akses HP disimpan." : remote.Status);
@@ -266,10 +277,10 @@ namespace SqlBackupDesk
                 if (web == null) { if (n > 5) { t.Stop(); Console.WriteLine("SHOT-WEB NO-WEBVIEW"); exiting = true; Close(); } return; }
                 if (!web.Ready || n < 6) return;
                 busy = true; t.Stop();
-                var script = Environment.GetEnvironmentVariable("SQLBACKUPDESK_SHOT_WEB_JS") ?? "";
+                var script = Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_SHOT_WEB_JS") ?? "";
                 web.Eval(script.Length > 0 ? script : "0", r1 =>
                 {
-                    int wait; if (!int.TryParse(Environment.GetEnvironmentVariable("SQLBACKUPDESK_SHOT_WEB_WAIT") ?? "", out wait) || wait < 100) wait = 900;
+                    int wait; if (!int.TryParse(Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_SHOT_WEB_WAIT") ?? "", out wait) || wait < 100) wait = 900;
                     var w = new Timer { Interval = wait };
                     w.Tick += (s2, e2) =>
                     {

@@ -3,13 +3,13 @@ temporary database, verify it is ONLINE with tables, then drop it (pass --keep t
 import json, os, subprocess, sys, shutil, uuid
 from pathlib import Path
 
-EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SqlBackupDesk.exe")
+EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SQLBackupRestore.exe")
 SERVER = os.environ.get("SBD_TEST_SERVER", r"lpc:.\SQLTEST")
 SRC = sys.argv[1] if len(sys.argv) > 1 else __import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__))))
 FILE = sys.argv[2] if len(sys.argv) > 2 else "corebank202612231656.bak"
 TARGET = "corebank_UjiHSB"
 DATA = Path(os.environ.get("TMPDIR", r"C:\Temp")) / "hsb-foreign-data"
-ENV = dict(os.environ, SQLBACKUPDESK_DATA=str(DATA))
+ENV = dict(os.environ, SQLBACKUPRESTORE_DATA=str(DATA))
 
 def sql(q, db="master"):
     r = subprocess.run(["sqlcmd", "-S", SERVER, "-E", "-C", "-d", db, "-b", "-h", "-1", "-W", "-Q", "SET NOCOUNT ON;" + q], capture_output=True, text=True)

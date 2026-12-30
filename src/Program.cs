@@ -1,4 +1,4 @@
-// SqlBackupDesk - entry point
+// SQLBackupRestore - entry point
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public static class Program
     {
@@ -26,6 +26,7 @@ namespace SqlBackupDesk
         {
             WebAssets.Install();
             Store.Init();
+            Theme.ApplyAccent(Store.Settings().Accent);
             if (Has(args, "--export-logs"))
             {
                 // --export-logs day|week|month|year yyyy-MM-dd out.txt|out.csv [--job id]
@@ -131,14 +132,14 @@ namespace SqlBackupDesk
             var rshot = Arg(args, "--shot-remote");
             if (rshot != null)
             {
-                // tests: live remote service + bot simulation, wait (SQLBACKUPDESK_SHOT_WAIT ms) so a test can log in, then shoot Pengaturan + Akses dari HP
+                // tests: live remote service + bot simulation, wait (SQLBACKUPRESTORE_SHOT_WAIT ms) so a test can log in, then shoot Pengaturan + Akses dari HP
                 var svc = new RemoteService(); svc.Start(Store.Settings());
                 svc.Simulate(new[] { "/status" });
                 Console.WriteLine(svc.Status);
-                int wait; if (!int.TryParse(Environment.GetEnvironmentVariable("SQLBACKUPDESK_SHOT_WAIT"), out wait)) wait = 0;
+                int wait; if (!int.TryParse(Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_SHOT_WAIT"), out wait)) wait = 0;
                 Thread.Sleep(wait);
                 foreach (var x in svc.Devices()) Console.WriteLine("DEVICE|" + x.Via + "|" + x.Name + "|" + x.Address + "|" + x.Online + "|" + x.Denied + "|" + x.Detail);
-                Environment.SetEnvironmentVariable("SQLBACKUPDESK_SHOT_WAIT", "");
+                Environment.SetEnvironmentVariable("SQLBACKUPRESTORE_SHOT_WAIT", "");
                 FormDialog.ShotPath = rshot; Windows2.Remote(null, svc);
                 FormDialog.ShotPath = Path.ChangeExtension(rshot, null) + "-settings.png"; Windows2.Settings(null, svc, null);
                 svc.Stop();
@@ -147,9 +148,9 @@ namespace SqlBackupDesk
             var wshot = Arg(args, "--shot-web");
             if (wshot != null)
             {
-                // tests: render the modern UI with the data folder in SQLBACKUPDESK_DATA, save a PNG, print a self-check
+                // tests: render the modern UI with the data folder in SQLBACKUPRESTORE_DATA, save a PNG, print a self-check
                 MainForm.Headless = true; MainForm.ShotWeb = wshot;
-                FormDialog.ShotPath = Environment.GetEnvironmentVariable("SQLBACKUPDESK_SHOT_DIALOG");   // dialogs opened from the page save a PNG and close
+                FormDialog.ShotPath = Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_SHOT_DIALOG");   // dialogs opened from the page save a PNG and close
                 var f = new MainForm(false) { StartPosition = FormStartPosition.Manual, Location = new Point(20, 20), Size = new Size(1400, 860), ShowInTaskbar = false };
                 int w, h; if (int.TryParse(Arg(args, "--w"), out w) && int.TryParse(Arg(args, "--h"), out h)) f.Size = new Size(w, h);
                 Application.Run(f);
@@ -170,7 +171,7 @@ namespace SqlBackupDesk
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\" + AppInfo.Name + "-show"))
             {
                 if (!created) { show.Set(); return 0; }
-                Application.ThreadException += (s, e) => MessageBox.Show("Terjadi kesalahan: " + e.Exception.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Application.ThreadException += (s, e) => MessageBox.Show("Terjadi kesalahan: " + e.Exception.Message, AppInfo.Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 var form = new MainForm(Has(args, "--tray"));
                 var t = new Thread(() =>
                 {

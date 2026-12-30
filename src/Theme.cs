@@ -1,4 +1,4 @@
-// SqlBackupDesk - visual theme, custom controls and dialog builder
+// SQLBackupRestore - visual theme, custom controls and dialog builder
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -8,18 +8,29 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public static class Theme
     {
         public static float K = 1f;
         public static int S(float v) { return (int)Math.Round(v * K); }
         static Color H(string hex) { return ColorTranslator.FromHtml("#" + hex); }
-        public static readonly Color Side = H("1B3A5C"), Side2 = H("22466E"), Side3 = H("2C5682"), SideText = H("CFDDEE"), SideMuted = H("8FA6C2");
-        // Palet merek biru-putih. "Gold" dipertahankan sebagai nama aksen agar kode lain tetap sama.
-        public static readonly Color Gold = H("3B7FD0"), GoldSoft = H("EAF1FA"), Bg = H("F4F7F5"), Card = Color.White, Line = H("DFE8E3");
-        public static readonly Color Ink = H("1C2A26"), Muted = H("66776F"), Ok = H("2E8B57"), Bad = H("C0392B"), Warn = H("C7820C"), Run = H("2F6FA8");
-        public static readonly Color Mint = H("E8EEF6"), Hover = H("F4F8F6"), Field = H("FAFBFA");
+        // Warna merek mengikuti Pengaturan > Tampilan (Palette); ApplyAccent dipanggil sebelum jendela dibuat.
+        public static Color Side = H("1B3A5C"), Side2 = H("22466E"), Side3 = H("2C5682"), SideText = H("CFDDEE"), SideMuted = H("8FA6C2");
+        // "Gold" dipertahankan sebagai nama aksen agar kode lain tetap sama.
+        public static Color Gold = H("3B7FD0"), GoldSoft = H("EAF1FA"), Run = H("2F6FA8"), Mint = H("E8EEF6");
+        public static readonly Color Bg = H("F4F7F5"), Card = Color.White, Line = H("DFE8E3");
+        public static readonly Color Ink = H("1C2A26"), Muted = H("66776F"), Ok = H("2E8B57"), Bad = H("C0392B"), Warn = H("C7820C");
+        public static readonly Color Hover = H("F4F8F6"), Field = H("FAFBFA");
+        public static void ApplyAccent(string id)
+        {
+            var side = Palette.Side(id); var light = Palette.Light(id);
+            Side = H(side[0].TrimStart('#')); Side2 = H(side[1].TrimStart('#')); Side3 = H(side[2].TrimStart('#'));
+            Gold = H(side[3].TrimStart('#')); Run = H(light[0].TrimStart('#'));
+            GoldSoft = Mint = H(light[2].TrimStart('#'));
+            // teks sidebar: putih kebiruan/kehijauan lembut dari brandSoft agar tetap kontras di atas Side
+            SideText = Color.FromArgb(232, 236, 240); SideMuted = Color.FromArgb(178, 188, 198);
+        }
         public const string IconFont = "Segoe MDL2 Assets";
         // Segoe MDL2 glyphs
         public const string IcAdd = "\uE710", IcPlay = "\uE768", IcSave = "\uE74E", IcMore = "\uE712", IcRefresh = "\uE72C", IcHelp = "\uE897";
@@ -383,7 +394,7 @@ namespace SqlBackupDesk
         public void SetTitle(string t, string sub)
         {
             if (t == title && sub == subtitle) return;
-            title = t; if (sub != null) subtitle = sub; Text = title + " · " + AppInfo.Name; head.Invalidate();
+            title = t; if (sub != null) subtitle = sub; Text = title + " · " + AppInfo.Title; head.Invalidate();
         }
         readonly ToolTip tips = new ToolTip();
 
@@ -426,7 +437,7 @@ namespace SqlBackupDesk
             AutoScaleMode = AutoScaleMode.None;
             Font = Theme.F(14); BackColor = Color.White; FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent;
-            Text = title + " · " + AppInfo.Name; KeyPreview = true;
+            Text = title + " · " + AppInfo.Title; KeyPreview = true;
             Pad = Theme.S(24); LabelW = Theme.S(178);
             ClientSize = new Size(Theme.S(width), Theme.S(400));
             head = new Panel { Dock = DockStyle.Top, Height = Theme.S(string.IsNullOrEmpty(subtitle) ? 64 : 84), BackColor = Color.White };
@@ -604,7 +615,7 @@ namespace SqlBackupDesk
             base.OnShown(e);
             if (ShotPath == null) return;
             Application.DoEvents();
-            int wait; if (int.TryParse(Environment.GetEnvironmentVariable("SQLBACKUPDESK_SHOT_WAIT"), out wait))
+            int wait; if (int.TryParse(Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_SHOT_WAIT"), out wait))
                 for (var until = DateTime.Now.AddMilliseconds(wait); DateTime.Now < until; ) { Application.DoEvents(); System.Threading.Thread.Sleep(50); }
             if (Controls.OfType<Control>().SelectMany(c => c.Controls.OfType<Control>()).Any(c => c is RichTextBox))
             {
@@ -619,7 +630,7 @@ namespace SqlBackupDesk
         public void Error(string msg)
         {
             if (WebHosted && Changed != null) { WebError = msg; Changed(); return; }
-            MessageBox.Show(this, msg, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, msg, AppInfo.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }

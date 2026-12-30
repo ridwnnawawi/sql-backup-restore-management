@@ -1,5 +1,5 @@
 @echo off
-rem Build SqlBackupDesk.exe and SqlBackupDesk-Setup.exe with the C# compiler included in .NET Framework 4.8 (no SDK needed)
+rem Build SQLBackupRestore.exe and SQLBackupRestore-Setup.exe with the C# compiler included in .NET Framework 4.8 (no SDK needed)
 setlocal
 cd /d "%~dp0"
 set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
@@ -10,8 +10,8 @@ set SRC=Core.cs Services.cs Engine.cs Remote.cs BotUi.cs WebPage.cs Theme.cs Dia
 if not exist _build mkdir _build
 "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /out:_build\stage1.exe %REFS% %UIRES% /win32manifest:app.manifest %SRC% || exit /b 1
 _build\stage1.exe --make-icon _build\app.ico || exit /b 1
-"%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /out:..\SqlBackupDesk.exe %REFS% %UIRES% /win32manifest:app.manifest /win32icon:_build\app.ico %SRC% || exit /b 1
-copy /y app.config ..\SqlBackupDesk.exe.config >nul
-echo OK ..\SqlBackupDesk.exe
-"%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /out:..\SqlBackupDesk-Setup.exe %REFS% /win32manifest:app.manifest /win32icon:_build\app.ico /resource:..\SqlBackupDesk.exe,app.exe /resource:app.config,app.config /resource:..\MULAI-DI-SINI.txt,readme.txt Core.cs Theme.cs setup\Setup.cs || exit /b 1
-echo OK ..\SqlBackupDesk-Setup.exe
+"%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /out:..\SQLBackupRestore.exe %REFS% %UIRES% /win32manifest:app.manifest /win32icon:_build\app.ico %SRC% || exit /b 1
+copy /y app.config ..\SQLBackupRestore.exe.config >nul
+echo OK ..\SQLBackupRestore.exe
+"%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /out:..\SQLBackupRestore-Setup.exe %REFS% /win32manifest:app.manifest /win32icon:_build\app.ico /resource:..\SQLBackupRestore.exe,app.exe /resource:app.config,app.config /resource:..\MULAI-DI-SINI.txt,readme.txt Core.cs Theme.cs setup\Setup.cs || exit /b 1
+echo OK ..\SQLBackupRestore-Setup.exe

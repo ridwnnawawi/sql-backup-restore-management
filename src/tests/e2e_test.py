@@ -1,11 +1,11 @@
-"""End-to-end test of SqlBackupDesk against the local isolated .\\SQLTEST instance.
+"""End-to-end test of SQLBackupRestore against the local isolated .\\SQLTEST instance.
 Creates a throwaway database HSB_SelfTest, runs Full/Diff/Log backups (ZIP + AES + folder
 destination), restores the whole chain to HSB_SelfTest_R, verifies row counts, then an
 overwrite restore, and finally removes all test databases and files."""
 import re, json, os, subprocess, sys, time, shutil, uuid
 from pathlib import Path
 
-EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SqlBackupDesk.exe")
+EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SQLBackupRestore.exe")
 SERVER = os.environ.get("SBD_TEST_SERVER", r"lpc:.\SQLTEST")
 DATA = Path(os.environ.get("TMPDIR", r"C:\Temp")) / "hsb-e2e-data"
 SRVDIR = os.path.join(os.environ.get("SBD_TEST_BACKUP_DIR", r"C:\SQLTEST\Backup"), "HSB_SelfTest")
@@ -23,7 +23,7 @@ def write_job(job):
     (DATA / "jobs" / (job["Id"] + ".json")).write_text(json.dumps(job), encoding="utf-8")
 
 def run(args):
-    env = dict(os.environ, SQLBACKUPDESK_DATA=str(DATA))
+    env = dict(os.environ, SQLBACKUPRESTORE_DATA=str(DATA))
     t = time.time(); r = subprocess.run([EXE] + args, env=env); dt = time.time() - t
     runs = sorted((DATA / "runs").glob("*.json"))
     rec = json.loads(runs[-1].read_text(encoding="utf-8-sig"))
@@ -44,7 +44,7 @@ def main():
 
     # protect the encryption password the same way the app does (DPAPI via a tiny helper run of PowerShell)
     ps = ("Add-Type -AssemblyName System.Security; $b=[Text.Encoding]::UTF8.GetBytes('Rahasia-Uji-123');"
-          "$e=[Text.Encoding]::UTF8.GetBytes('SqlBackupDesk/2');"
+          "$e=[Text.Encoding]::UTF8.GetBytes('SQLBackupRestore/2');"
           "'dpapi:'+[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect($b,$e,'CurrentUser'))")
     enc = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True).stdout.strip()
     assert enc.startswith("dpapi:"), enc
@@ -61,7 +61,7 @@ def main():
     code, rec = run(["--run", bid, "--type", "full"]); assert code == 0, "full B"
     # Diff/Log are no longer offered: such a request is a no-op (old scheduled tasks remove themselves)
     n_runs = len(list((DATA / "runs").glob("*.json")))
-    env = dict(os.environ, SQLBACKUPDESK_DATA=str(DATA))
+    env = dict(os.environ, SQLBACKUPRESTORE_DATA=str(DATA))
     for t in ("diff", "log"):
         r = subprocess.run([EXE, "--run", bid, "--type", t], env=env); assert r.returncode == 0, t
     assert len(list((DATA / "runs").glob("*.json"))) == n_runs, "diff/log must not run"

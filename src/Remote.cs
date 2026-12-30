@@ -1,4 +1,4 @@
-// SqlBackupDesk - remote control from a phone: LAN web panel + Telegram bot commands
+// SQLBackupRestore - remote control from a phone: LAN web panel + Telegram bot commands
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,7 +8,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     // A phone/browser/Telegram chat that talks to this PC (shown in Akses dari HP -> Perangkat terhubung)
     public class DeviceInfo
@@ -49,13 +49,13 @@ namespace SqlBackupDesk
                 {
                     var br = Callback("", "sim", c.Substring(1));
                     reply = (br.Edit != null ? br.Edit.Plain() : "") + string.Concat(br.Send.Select(x => "\n--\n" + x.Plain())) + (br.Toast != null ? "\n(toast: " + br.Toast + ")" : "");
-                    if (Environment.GetEnvironmentVariable("SQLBACKUPDESK_BOT_HTML") == "1") reply += "\n@@HTML@@" + (br.Edit != null ? br.Edit.Html : "") + string.Concat(br.Send.Select(x => "@@HTML@@" + x.Html));
+                    if (Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_BOT_HTML") == "1") reply += "\n@@HTML@@" + (br.Edit != null ? br.Edit.Html : "") + string.Concat(br.Send.Select(x => "@@HTML@@" + x.Html));
                 }
                 else
                 {
                     var msg = Command("", "sim", c.Replace("{code}", code));
                     reply = msg == null ? "" : msg.Plain();
-                    if (msg != null && Environment.GetEnvironmentVariable("SQLBACKUPDESK_BOT_HTML") == "1") reply += "\n@@HTML@@" + msg.Html;
+                    if (msg != null && Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_BOT_HTML") == "1") reply += "\n@@HTML@@" + msg.Html;
                 }
                 var m = System.Text.RegularExpressions.Regex.Match(reply, @"/konfirmasi (\d{6})"); if (m.Success) code = m.Groups[1].Value;
                 outp.Add(reply);
@@ -71,7 +71,7 @@ namespace SqlBackupDesk
             {
                 try
                 {
-                    var bindEnv = Environment.GetEnvironmentVariable("SQLBACKUPDESK_BIND");
+                    var bindEnv = Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_BIND");
                     listener = new TcpListener(string.IsNullOrEmpty(bindEnv) ? IPAddress.Any : IPAddress.Parse(bindEnv), s.WebPort);
                     listener.Start();
                     webThread = new Thread(WebLoop) { IsBackground = true, Name = "web" }; webThread.Start();
@@ -113,17 +113,23 @@ namespace SqlBackupDesk
             {
                 TcpClient c;
                 try { c = listener.AcceptTcpClient(); } catch { if (stopping) return; Thread.Sleep(200); continue; }
-                ThreadPool.QueueUserWorkItem(_ => { try { Handle(c); } catch { } finally { try { c.Close(); } catch { } } });
+                // batasi koneksi bersamaan agar koneksi lambat tidak menghabiskan thread
+                if (!slots.Wait(0)) { try { c.Close(); } catch { } continue; }
+                ThreadPool.QueueUserWorkItem(_ => { try { Handle(c); } catch { } finally { try { c.Close(); } catch { } slots.Release(); } });
             }
         }
 
+        readonly SemaphoreSlim slots = new SemaphoreSlim(16);
+        readonly List<DateTime> allFailures = new List<DateTime>();
         class Req { public string Method, Path, Query, Body, Ip; public Dictionary<string, string> H = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); }
 
         static Req Parse(NetworkStream ns)
         {
             var buf = new MemoryStream(); var one = new byte[1]; int crlf = 0;
+            var deadline = DateTime.UtcNow.AddSeconds(15);   // batas total per permintaan (bukan per byte)
             while (buf.Length < 16384)
             {
+                if (DateTime.UtcNow > deadline) return null;
                 int n = ns.Read(one, 0, 1); if (n <= 0) return null;
                 buf.WriteByte(one[0]);
                 crlf = (one[0] == '\r' || one[0] == '\n') ? crlf + 1 : 0;
@@ -139,7 +145,8 @@ namespace SqlBackupDesk
             {
                 if (len > 65536) return null;
                 var body = new byte[len]; int got = 0;
-                while (got < len) { int n = ns.Read(body, got, len - got); if (n <= 0) break; got += n; }
+                while (got < len) { if (DateTime.UtcNow > deadline) return null; int n = ns.Read(body, got, len - got); if (n <= 0) break; got += n; }
+                if (got < len) return null;   // body terpotong tidak diproses
                 r.Body = Encoding.UTF8.GetString(body, 0, got);
             }
             return r;
@@ -182,16 +189,19 @@ namespace SqlBackupDesk
             }
             return false;
         }
+        // 5 salah per perangkat per 10 menit, dan 20 salah dari semua perangkat per jam (mencegah tebak PIN dari banyak IP)
         bool LockedOut(string ip)
         {
             lock (failures)
             {
-                List<DateTime> l; if (!failures.TryGetValue(ip, out l)) return false;
-                l.RemoveAll(t => t < DateTime.UtcNow.AddMinutes(-10));
-                return l.Count >= 5;
+                allFailures.RemoveAll(t => t < DateTime.UtcNow.AddHours(-1));
+                if (allFailures.Count >= 20) return true;
+                foreach (var k in failures.Keys.ToList()) { failures[k].RemoveAll(t => t < DateTime.UtcNow.AddMinutes(-10)); if (failures[k].Count == 0) failures.Remove(k); }
+                List<DateTime> l; return failures.TryGetValue(ip, out l) && l.Count >= 5;
             }
         }
-        void Fail(string ip) { lock (failures) { List<DateTime> l; if (!failures.TryGetValue(ip, out l)) failures[ip] = l = new List<DateTime>(); l.Add(DateTime.UtcNow); } }
+        void Fail(string ip) { lock (failures) { List<DateTime> l; if (!failures.TryGetValue(ip, out l)) failures[ip] = l = new List<DateTime>(); l.Add(DateTime.UtcNow); allFailures.Add(DateTime.UtcNow); } }
+        const string TailscaleOnly = "Restore dari HP hanya lewat Tailscale/NetBird (VPN terenkripsi). Lewat Wi-Fi kantor panel hanya untuk status dan backup.";
 
         void Handle(TcpClient c)
         {
@@ -200,10 +210,11 @@ namespace SqlBackupDesk
             var ep = (IPEndPoint)c.Client.RemoteEndPoint;
             if (!cfg.WebAllowPublic && !Util.IsPrivate(ep.Address)) { Send(ns, 403, "text/plain", "Hanya jaringan lokal/VPN.", null); return; }
             var r = Parse(ns); if (r == null) return;
-            if (Blocked().Contains(ep.Address.ToString())) { Send(ns, 403, "text/plain; charset=utf-8", "Perangkat ini diblokir oleh admin SqlBackupDesk.", null); return; }
+            if (Blocked().Contains(ep.Address.ToString())) { Send(ns, 403, "text/plain; charset=utf-8", "Perangkat ini diblokir oleh admin SQLBackupRestore.", null); return; }
             r.Ip = ep.Address.ToString();
-            if (r.Method == "GET" && (r.Path == "/" || r.Path == "/index.html")) { Send(ns, 200, "text/html", WebPage.Html, null); return; }
-            if (r.Method == "GET" && r.Path == "/manifest.json") { Send(ns, 200, "application/json", "{\"name\":\"SqlBackupDesk\",\"short_name\":\"SQL Backup\",\"display\":\"standalone\",\"background_color\":\"#1B4D3E\",\"theme_color\":\"#1B4D3E\",\"start_url\":\"/\"}", null); return; }
+            bool secure = Util.IsTailscale(ep.Address);
+            if (r.Method == "GET" && (r.Path == "/" || r.Path == "/index.html")) { Send(ns, 200, "text/html", WebPage.Render(), null); return; }
+            if (r.Method == "GET" && r.Path == "/manifest.json") { Send(ns, 200, "application/json", WebPage.Manifest(), null); return; }
             if (!r.Path.StartsWith("/api/")) { Send(ns, 404, "text/plain", "Tidak ada.", null); return; }
             // CSRF guard: API calls must carry the custom header (cannot be sent cross-site without CORS)
             string hx; if (!r.H.TryGetValue("X-HSB", out hx) || hx != "1") { Send(ns, 403, "application/json", "{\"error\":\"header\"}", null); return; }
@@ -211,7 +222,7 @@ namespace SqlBackupDesk
             {
                 if (LockedOut(r.Ip)) { Send(ns, 429, "application/json", "{\"error\":\"Terlalu banyak percobaan. Tunggu 10 menit.\"}", null); return; }
                 var pin = Field(r.Body, "pin");
-                bool ok = pin.Length >= 4 && Util.SlowEquals(Convert.FromBase64String(Util.HashPin(pin, cfg.PinSalt)), Convert.FromBase64String(cfg.PinHash));
+                bool ok = Util.PinOk(cfg, pin);
                 if (!ok) { Fail(r.Ip); Thread.Sleep(800); Send(ns, 401, "application/json", "{\"error\":\"PIN salah.\"}", null); return; }
                 var tok = Util.RandomHex(24);
                 string agent; r.H.TryGetValue("User-Agent", out agent);
@@ -231,7 +242,7 @@ namespace SqlBackupDesk
             if (!Authed(r, out sessTok)) { Send(ns, 401, "application/json", "{\"error\":\"login\"}", null); return; }
             if (r.Path == "/api/logout") { lock (sessions) sessions.Remove(sessTok); Fire(); }
             if (r.Path == "/api/logout") { Send(ns, 200, "application/json", "{\"ok\":true}", "Set-Cookie: hsb=; Max-Age=0; Path=/\r\n"); return; }
-            if (r.Path == "/api/state" && r.Method == "GET") { Send(ns, 200, "application/json", StateJson(), null); return; }
+            if (r.Path == "/api/state" && r.Method == "GET") { Send(ns, 200, "application/json", StateJson(secure), null); return; }
             if (r.Path == "/api/log" && r.Method == "GET")
             {
                 var id = r.Query.StartsWith("id=") ? Uri.UnescapeDataString(r.Query.Substring(3)) : "";
@@ -244,6 +255,7 @@ namespace SqlBackupDesk
                 var id = r.Query.StartsWith("id=") ? Uri.UnescapeDataString(r.Query.Substring(3)) : "";
                 var job = Store.LoadJob(id);
                 if (job == null || !job.IsRestore) { Send(ns, 404, "application/json", "{\"error\":\"Job restore tidak ditemukan.\"}", null); return; }
+                if (!secure) { Send(ns, 403, "application/json", "{\"error\":" + Json.Esc(TailscaleOnly) + "}", null); return; }
                 try
                 {
                     var pts = Points(job, 40);
@@ -256,12 +268,13 @@ namespace SqlBackupDesk
             if (r.Path == "/api/restore" && r.Method == "POST")
             {
                 // destructive: needs the typed word AND the PIN again (a stolen/forgotten open session is not enough)
+                if (!secure) { Send(ns, 403, "application/json", "{\"error\":" + Json.Esc(TailscaleOnly) + "}", null); return; }
                 if (LockedOut(r.Ip)) { Send(ns, 429, "application/json", "{\"error\":\"Terlalu banyak percobaan. Tunggu 10 menit.\"}", null); return; }
                 var job = Store.LoadJob(Field(r.Body, "id")); var file = Field(r.Body, "file");
                 if (job == null || !job.IsRestore) { Send(ns, 404, "application/json", "{\"error\":\"Job restore tidak ditemukan.\"}", null); return; }
                 if (!string.Equals(Field(r.Body, "confirm").Trim(), "Konfirmasi", StringComparison.OrdinalIgnoreCase)) { Send(ns, 200, "application/json", "{\"error\":\"Ketik kata Konfirmasi.\"}", null); return; }
                 var pin = Field(r.Body, "pin");
-                if (!(pin.Length >= 4 && Util.SlowEquals(Convert.FromBase64String(Util.HashPin(pin, cfg.PinSalt)), Convert.FromBase64String(cfg.PinHash)))) { Fail(r.Ip); Thread.Sleep(800); Send(ns, 200, "application/json", "{\"error\":\"PIN salah.\"}", null); return; }
+                if (!Util.PinOk(cfg, pin)) { Fail(r.Ip); Thread.Sleep(800); Send(ns, 200, "application/json", "{\"error\":\"PIN salah.\"}", null); return; }
                 string err = StartRestore(job, file, "web", null);
                 Send(ns, 200, "application/json", err == null ? "{\"ok\":true}" : "{\"error\":" + Json.Esc(err) + "}", null);
                 return;
@@ -336,12 +349,12 @@ namespace SqlBackupDesk
                    ",\"sourceDb\":" + Json.Esc(j.SourceDb) + ",\"last\":" + (last == null ? "null" : RunJson(last)) + "}";
         }
 
-        static string StateJson()
+        static string StateJson(bool secure)
         {
             var all = Store.Jobs();
             var jobs = all.Where(j => !j.IsRestore).ToList();
             var runs = Store.Runs(null, 30);
-            var sb = new StringBuilder("{\"host\":" + Json.Esc(Environment.MachineName) + ",\"restores\":[" + string.Join(",", all.Where(j => j.IsRestore).Select(j => RestoreJobJson(j, runs))) + "],\"jobs\":[");
+            var sb = new StringBuilder("{\"host\":" + Json.Esc(Environment.MachineName) + ",\"secure\":" + (secure ? "true" : "false") + ",\"restores\":[" + string.Join(",", all.Where(j => j.IsRestore).Select(j => RestoreJobJson(j, runs))) + "],\"jobs\":[");
             bool first = true;
             foreach (var j in jobs)
             {
@@ -394,9 +407,13 @@ namespace SqlBackupDesk
                             if (m == null || !m.ContainsKey("text")) continue;
                             var chat = Convert.ToString(((Dictionary<string, object>)m["chat"])["id"]);
                             var t = Convert.ToString(m["text"]).Trim();
-                            SeenChat(chat, ChatName(m), t, allowed.Contains(chat));
+                            bool okChat = Allowed(allowed, chat, m);
+                            SeenChat(chat, ChatName(m), t.StartsWith("/konfirmasi", StringComparison.OrdinalIgnoreCase) ? "/konfirmasi ***" : t, okChat);
+                            // pesan berisi PIN dihapus dari chat setelah dibaca
+                            if (okChat && t.StartsWith("/konfirmasi", StringComparison.OrdinalIgnoreCase) && m.ContainsKey("message_id"))
+                                try { Tg.Delete(token, chat, Convert.ToInt64(m["message_id"])); } catch { }
                             BotMsg reply;
-                            try { reply = allowed.Contains(chat) ? Command(token, chat, t) : new BotMsg("Chat ID " + chat + " belum diizinkan. Tambahkan ID ini di SqlBackupDesk → Pengaturan → Akses dari HP."); }
+                            try { reply = okChat ? Command(token, chat, t) : new BotMsg("Chat ID " + chat + " belum diizinkan. Tambahkan ID ini di SQLBackupRestore → Pengaturan → Akses dari HP."); }
                             catch (Exception ex) { reply = new BotMsg("Kesalahan: " + Tg.H(ex.Message)); }
                             Deliver(token, chat, reply);
                         }
@@ -413,6 +430,13 @@ namespace SqlBackupDesk
             }
         }
 
+        // Hanya chat pribadi (ID positif) yang diizinkan, dan pengirimnya harus pemilik chat itu (grup ditolak).
+        static bool Allowed(HashSet<string> allowed, string chat, Dictionary<string, object> m)
+        {
+            if (!allowed.Contains(chat) || chat.StartsWith("-")) return false;
+            var from = m.ContainsKey("from") ? m["from"] as Dictionary<string, object> : null;
+            return from != null && from.ContainsKey("id") && Convert.ToString(from["id"]) == chat;
+        }
         void OnButton(string token, HashSet<string> allowed, Dictionary<string, object> cq)
         {
             if (cq == null) return;
@@ -422,7 +446,7 @@ namespace SqlBackupDesk
             if (msg == null) { Tg.Answer(token, cid, null); return; }
             var chat = Convert.ToString(((Dictionary<string, object>)msg["chat"])["id"]);
             long mid = Convert.ToInt64(msg["message_id"]);
-            bool ok = allowed.Contains(chat);
+            bool ok = Allowed(allowed, chat, cq);
             SeenChat(chat, ChatName(cq), "[" + data.Split(':')[0] + "]", ok);
             if (!ok) { Tg.Answer(token, cid, "Chat ini belum diizinkan."); return; }
             BotReply r;
@@ -570,7 +594,7 @@ namespace SqlBackupDesk
                     var tokEnc = s.BotToken; var chat = key; bool revoke = act == "revoke";
                     ThreadPool.QueueUserWorkItem(_ =>
                     {
-                        try { Tg.Send(Store.Unprotect(tokEnc), chat, new BotMsg(revoke ? "🔌 Akses Telegram ke SqlBackupDesk di " + Tg.H(Environment.MachineName) + " diputus oleh admin." : "✅ Akses Telegram ke SqlBackupDesk di " + Tg.H(Environment.MachineName) + " diizinkan. Kirim /start.")); } catch { }
+                        try { Tg.Send(Store.Unprotect(tokEnc), chat, new BotMsg(revoke ? "🔌 Akses Telegram ke SQLBackupRestore di " + Tg.H(Environment.MachineName) + " diputus oleh admin." : "✅ Akses Telegram ke SQLBackupRestore di " + Tg.H(Environment.MachineName) + " diizinkan. Kirim /start.")); } catch { }
                     });
                 }
                 Fire();

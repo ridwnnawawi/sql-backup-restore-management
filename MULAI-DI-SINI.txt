@@ -1,6 +1,6 @@
-SqlBackupDesk 2.11
+﻿SQL Backup And Restore Management 3.0
 Backup & Restore SQL Server
-Pengganti SQLBackupAndFTP (lanjutan RonaSQL Desktop RC2)
+Pengganti SQLBackupAndFTP
 
 PERSYARATAN
 - Windows 10/11 atau Windows Server 2012 R2 ke atas dengan .NET Framework 4.8
@@ -10,18 +10,18 @@ PERSYARATAN
   "SQL Server (driver lama Windows)" di menu Koneksi.
 
 INSTALASI (DISARANKAN)
-- Jalankan SqlBackupDesk-Setup.exe (minta izin administrator), klik Pasang.
-  Terpasang di C:\Program Files\SqlBackupDesk + shortcut Desktop/Start Menu,
+- Jalankan SQLBackupRestore-Setup.exe (minta izin administrator), klik Pasang.
+  Terpasang di C:\Program Files\SQLBackupRestore + shortcut Desktop/Start Menu,
   dan terdaftar di Settings -> Apps untuk uninstall.
 - Update: jalankan Setup versi baru. Job, jadwal dan riwayat tetap ada.
 - Jadwal lama yang menunjuk ke lokasi EXE sebelumnya diarahkan ulang otomatis
   saat aplikasi dibuka (job "tanpa login" perlu Terapkan ulang + sandi Windows).
-- Uninstall: Settings -> Apps -> SqlBackupDesk, atau Start Menu -> Uninstall.
+- Uninstall: Settings -> Apps -> SQLBackupRestore, atau Start Menu -> Uninstall.
   File backup .bak tidak pernah dihapus; data job hanya dihapus bila dicentang.
-- Untuk TI (tanpa jendela): SqlBackupDesk-Setup.exe /S [/D=C:\Folder] [/firewall]
+- Untuk TI (tanpa jendela): SQLBackupRestore-Setup.exe /S [/D=C:\Folder] [/firewall]
   dan Uninstall.exe /uninstall /S [/remove-data]
-- Versi portabel tetap bisa: salin SqlBackupDesk.exe + .exe.config ke folder tetap.
-- Job & sandi tersimpan per akun Windows (%LOCALAPPDATA%\SqlBackupDesk, DPAPI),
+- Versi portabel tetap bisa: salin SQLBackupRestore.exe + .exe.config ke folder tetap.
+- Job & sandi tersimpan per akun Windows (%LOCALAPPDATA%\SQLBackupRestore, DPAPI),
   tidak ikut pindah ke komputer lain.
 
 TAMPILAN BARU (v2.6)
@@ -68,7 +68,7 @@ UPDATE OTOMATIS (GitHub Releases)
   tidak bisa diterima oleh aplikasi yang sudah terpasang.
 
 MULAI
-1. Buka SqlBackupDesk dari Desktop/Start Menu.
+1. Buka SQL Backup And Restore Management dari Desktop/Start Menu.
 2. Klik "Backup job baru", beri nama, lalu isi setiap langkah. Semua perubahan
    tersimpan otomatis.
    1 Koneksi SQL Server   -> isi server lalu Uji koneksi
@@ -116,7 +116,7 @@ RESTORE FILE DARI SQLBackupAndFTP / SSMS
   file .bak di mana saja.
 - Belum didukung: ZIP berpassword dan .7z dari SQLBackupAndFTP. Ekstrak dulu
   dengan 7-Zip menjadi .bak.
-- Retensi SqlBackupDesk tidak pernah menghapus file milik aplikasi lain.
+- Retensi SQLBackupRestore tidak pernah menghapus file milik aplikasi lain.
 
 BACKUP & RESTORE DARI HP
 - Klik "Pengaturan" (kiri bawah) -> "Akses dari HP".
@@ -147,7 +147,7 @@ BACKUP & RESTORE DARI HP
 
 IZIN FOLDER (PENTING)
 File .bak ditulis oleh akun layanan SQL Server. Akun Windows yang menjalankan
-SqlBackupDesk perlu izin Modify ke folder backup agar bisa ZIP/enkripsi/
+SQLBackupRestore perlu izin Modify ke folder backup agar bisa ZIP/enkripsi/
 menyalin/menghapus file lama, contoh (Command Prompt admin):
   icacls "D:\Backup" /grant "NAMAUSER:(OI)(CI)M"
 Tujuan NAS/share juga harus bisa ditulis akun tersebut.
@@ -163,7 +163,7 @@ KEAMANAN
 - Kata sandi SQL/FTP/SMTP/token disimpan dengan Windows DPAPI (per akun).
 - Simpan kata sandi enkripsi backup di tempat aman. Tanpa itu file .hkenc
   tidak dapat dipulihkan.
-- Data aplikasi: %LOCALAPPDATA%\SqlBackupDesk (job, riwayat, log).
+- Data aplikasi: %LOCALAPPDATA%\SQLBackupRestore (job, riwayat, log).
 - Lakukan uji restore ke database baru secara berkala.
 
 KETERBATASAN
@@ -175,4 +175,9 @@ PINTASAN: F1 panduan, F5 muat ulang.
 
 SUMBER KODE: folder src (C#, dibangun dengan src\build.cmd memakai csc.exe
 bawaan .NET Framework). Pengujian: src\tests\*.py terhadap instance uji.
-Kode lama RonaSQL RC2 ada di legacy-RonaSQL-RC2.
+
+NAMA KANTOR DAN WARNA
+- Pengaturan (kiri bawah) > Nama kantor & warna. Isi nama kantor dan pilih warna:
+  Hijau, Biru, Merah, Oranye, Ungu, atau Grafit. Nama kantor tampil di menu samping,
+  judul jendela, panel HP, dan pesan Telegram/email. Tampilan klasik memakai warna
+  baru setelah aplikasi dibuka ulang.

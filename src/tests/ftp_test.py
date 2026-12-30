@@ -3,13 +3,13 @@ Needs a local test FTP server on 127.0.0.1:2121 (see ftp_server.js, user hsb).""
 import json, os, shutil, subprocess, sys, time, uuid
 from pathlib import Path
 
-EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SqlBackupDesk.exe")
+EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SQLBackupRestore.exe")
 SERVER = os.environ.get("SBD_TEST_SERVER", r"lpc:.\SQLTEST")
 TMP = Path(os.environ.get("TMPDIR", r"C:\Temp"))
 DATA, FTPROOT = TMP / "hsb-ftp-data", Path(sys.argv[1])
 SRVDIR = os.path.join(os.environ.get("SBD_TEST_BACKUP_DIR", r"C:\SQLTEST\Backup"), "HSB_SelfTest3")
 DB, RDB = "HSB_SelfTest3", "HSB_SelfTest3_R"
-ENV = dict(os.environ, SQLBACKUPDESK_DATA=str(DATA))
+ENV = dict(os.environ, SQLBACKUPRESTORE_DATA=str(DATA))
 
 def sql(q, db="master"):
     r = subprocess.run(["sqlcmd", "-S", SERVER, "-E", "-C", "-d", db, "-b", "-h", "-1", "-W", "-Q", "SET NOCOUNT ON;" + q], capture_output=True, text=True)
@@ -17,7 +17,7 @@ def sql(q, db="master"):
     return r.stdout.strip()
 
 def protect(s):
-    ps = ("Add-Type -AssemblyName System.Security; $b=[Text.Encoding]::UTF8.GetBytes('" + s + "');$e=[Text.Encoding]::UTF8.GetBytes('SqlBackupDesk/2');"
+    ps = ("Add-Type -AssemblyName System.Security; $b=[Text.Encoding]::UTF8.GetBytes('" + s + "');$e=[Text.Encoding]::UTF8.GetBytes('SQLBackupRestore/2');"
           "'dpapi:'+[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect($b,$e,'CurrentUser'))")
     return subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True).stdout.strip()
 

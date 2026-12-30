@@ -8,7 +8,7 @@ Runs only against lpc:.\\SQLTEST with throwaway databases that are dropped at th
 import re, json, os, subprocess, time, shutil, uuid, datetime
 from pathlib import Path
 
-EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SqlBackupDesk.exe")
+EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SQLBackupRestore.exe")
 SERVER = os.environ.get("SBD_TEST_SERVER", r"lpc:.\SQLTEST")
 TMP = Path(os.environ.get("TMPDIR", r"C:\Temp"))
 DATA, DEST = TMP / "hsb-close-data", TMP / "hsb-close-dest"
@@ -26,7 +26,7 @@ def write_job(job):
     (DATA / "jobs" / (job["Id"] + ".json")).write_text(json.dumps(job), encoding="utf-8")
 
 def run(args):
-    env = dict(os.environ, SQLBACKUPDESK_DATA=str(DATA))
+    env = dict(os.environ, SQLBACKUPRESTORE_DATA=str(DATA))
     r = subprocess.run([EXE] + args, env=env)
     rec = json.loads(sorted((DATA / "runs").glob("*.json"))[-1].read_text(encoding="utf-8-sig"))
     log = (DATA / "logs" / (rec["Id"] + ".log")).read_text(encoding="utf-8")

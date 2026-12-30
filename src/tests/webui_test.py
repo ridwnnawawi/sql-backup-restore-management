@@ -14,7 +14,7 @@ def shot(env, name, js="", theme=None):
         f = screenshots.DATA / "settings.json"
         s = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
         s["UiTheme"] = theme; f.write_text(json.dumps(s), encoding="utf-8")
-    e = dict(env, SQLBACKUPDESK_SHOT_WEB_JS=js); e.pop("SQLBACKUPDESK_CLASSIC", None)
+    e = dict(env, SQLBACKUPRESTORE_SHOT_WEB_JS=js); e.pop("SQLBACKUPRESTORE_CLASSIC", None)
     out = subprocess.run([EXE, "--shot-web", str(OUT / name)], env=e, capture_output=True, text=True, encoding="cp1252", errors="replace", timeout=90).stdout
     line = [l for l in out.splitlines() if l.startswith("SHOT-WEB")]
     assert line, out
@@ -38,6 +38,25 @@ def main():
     assert 0 < st["runs"] < 12, st
     st = shot(env, "web-settings.png", js="HSB.open('settings')")
     assert st["dialog"] == "dlgSettings", st
+    # nama kantor + warna tema (Pengaturan): token --brand mengikuti palet, terang dan gelap
+    def look(org, accent):
+        f = screenshots.DATA / "settings.json"
+        s = json.loads(f.read_text(encoding="utf-8-sig")) if f.exists() else {}
+        s["OrgName"], s["Accent"] = org, accent; f.write_text(json.dumps(s), encoding="utf-8")
+    look("Kantor Uji Warna", "hijau")
+    st = shot(env, "web-hijau.png", theme="light")
+    assert st["brand"] == "#006853" and st["org"] == "Kantor Uji Warna" and st["accent"] == "hijau", st
+    look("Kantor Uji Warna", "merah")
+    st = shot(env, "web-merah-dark.png", theme="dark")
+    assert st["brand"] == "#F97066" and st["dark"], st
+    look("", "oranye")
+    st = shot(env, "web-oranye-settings.png", js="HSB.open('settings')", theme="light")
+    assert st["brand"] == "#B54708" and st["org"] == "" and st["accent"] == "oranye", st
+    # perintah 'look' dari halaman menyimpan ke settings.json
+    st = shot(env, "web-look-cmd.png", js="HSB.call('look', { org: 'Kantor Baru', accent: 'ungu' })", theme="light")
+    s = json.loads((screenshots.DATA / "settings.json").read_text(encoding="utf-8-sig"))
+    assert s["OrgName"] == "Kantor Baru" and s["Accent"] == "ungu", s
+    look("", "biru")
     st = shot(env, "web-remote.png", js="HSB.open('remote')")
     assert st["dialog"] == "dlgRemote" and st["devices"] >= 1, st
     # bridge: select another job, theme is persisted by the host
@@ -51,7 +70,7 @@ def main():
     # bridge -> existing WinForms dialog (Koneksi SQL Server); the dialog saves a PNG and closes itself
     dlg = OUT / "web-step-dialog.png"
     if dlg.exists(): dlg.unlink()
-    st = shot(dict(env, SQLBACKUPDESK_SHOT_DIALOG=str(dlg)), "web-step.png", js="HSB.call('step',{i:0})")
+    st = shot(dict(env, SQLBACKUPRESTORE_SHOT_DIALOG=str(dlg)), "web-step.png", js="HSB.call('step',{i:0})")
     assert dlg.exists() and dlg.stat().st_size > 5000, "step 0 must open the connection dialog"
     # step dialogs inside the modern UI (MainForm.Dialogs.cs): render, validation error, nested dialog, save
     W = "setTimeout(()=>{%s},%d);"
@@ -79,7 +98,7 @@ def main():
             "setTimeout(()=>{const s=document.querySelector('.overlay.hd select');s.selectedIndex=0;s.dispatchEvent(new Event('change',{bubbles:true}));},1300);"
             "setTimeout(()=>{const r=[...document.querySelectorAll('tr[data-row]')].find(x=>x.textContent.includes('20261228_163220'));r.click();},2200);"
             "setTimeout(()=>HSB.dlg('ok'),3000)")
-    st = shot(dict(env, SQLBACKUPDESK_SHOT_WEB_WAIT="4500"), "web-dlg-point.png", js=pick, theme="light")
+    st = shot(dict(env, SQLBACKUPRESTORE_SHOT_WEB_WAIT="4500"), "web-dlg-point.png", js=pick, theme="light")
     assert not st["hostDialogs"], st
     j = json.loads(jf.read_text(encoding="utf-8-sig"))
     assert (j["PointFile"], j["SourceDb"], j["TargetDb"]) == ("corebank_20261228_163220_FULL.bak", "corebank", "corebankeom_Uji"), j

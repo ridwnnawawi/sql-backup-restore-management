@@ -1,4 +1,4 @@
-// SqlBackupDesk - visual progress: spinner, progress bar, status icons (green check / red exclamation)
+// SQLBackupRestore - visual progress: spinner, progress bar, status icons (green check / red exclamation)
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public static class StatusIcon
     {

@@ -1,5 +1,5 @@
-// SqlBackupDesk - Telegram bot UI: menu with buttons, job cards, live progress, formatted results.
-// Typed commands (/jobs, /backup 1, /restore 1 2, /konfirmasi <kode>, /log 1) keep working.
+// SQLBackupRestore - Telegram bot UI: menu with buttons, job cards, live progress, formatted results.
+// Typed commands (/jobs, /backup 1, /restore 1 2, /konfirmasi <kode> <PIN>, /log 1) keep working.
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
@@ -12,7 +12,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public class BotMsg
     {
@@ -82,6 +82,11 @@ namespace SqlBackupDesk
             try { r = Call(token, "sendMessage", Form(chat, m, true)); }
             catch (WebException ex) { if (!BadRequest(ex)) throw; r = Call(token, "sendMessage", Form(chat, m, false)); }
             object id; return r != null && r.TryGetValue("message_id", out id) ? Convert.ToInt64(id) : 0;
+        }
+        public static void Delete(string token, string chat, long messageId)
+        {
+            var f = new NameValueCollection(); f["chat_id"] = chat; f["message_id"] = messageId.ToString(CultureInfo.InvariantCulture);
+            Call(token, "deleteMessage", f);
         }
         public static void Edit(string token, string chat, long messageId, BotMsg m)
         {
@@ -186,7 +191,7 @@ namespace SqlBackupDesk
             int ok = today.Count(r => r.State == "ok"), warn = today.Count(r => r.State == "warn"), fail = today.Count(r => r.State == "fail" || r.State == "partial" || r.State == "lost");
             long bytes = today.Where(r => r.Kind == "backup" && r.State != "fail").Sum(r => r.Bytes);
             var sb = new StringBuilder();
-            sb.Append("🗄 <b>SqlBackupDesk · " + H(Environment.MachineName) + "</b>\n");
+            sb.Append("🗄 <b>SQLBackupRestore · " + H(Environment.MachineName) + "</b>\n");
             sb.Append("<i>Ringkasan " + DateTime.Now.ToString("dddd, d MMM yyyy HH.mm", Util.Id) + "</i>\n\n");
             if (today.Count == 0) sb.Append("Belum ada proses hari ini.\n");
             else
@@ -340,11 +345,12 @@ namespace SqlBackupDesk
             try { pts = Points(j, 8); } catch (Exception ex) { return new BotMsg("Sumber backup tidak terbaca: " + H(ex.Message)); }
             if (k < 1 || k > pts.Count) return new BotMsg("Nomor file 1-" + pts.Count + ".");
             var f0 = pts[k - 1];
-            var code = new Random().Next(100000, 999999).ToString();
+            if (string.IsNullOrEmpty(cfg.PinHash)) return new BotMsg("Restore lewat Telegram butuh PIN panel. Atur PIN di SQLBackupRestore → Pengaturan → Akses dari HP.");
+            var code = Util.RandomDigits(6);
             lock (pending) pending[chat] = new Pending { JobId = j.Id, File = f0.Name, Code = code, Expires = DateTime.UtcNow.AddMinutes(3) };
             return new BotMsg("⚠️ <b>KONFIRMASI RESTORE</b>\nFile: <code>" + H(f0.Name) + "</code> (" + f0.Time.ToString("dd/MM/yyyy HH:mm") + ")\nServer: <code>" + H(j.Server) + "</code>\nDatabase tujuan: <b>" + H(j.TargetDb) + "</b>"
                 + (j.Overwrite ? "\n❗ Database ini akan DITIMPA" + (j.SafetyBackup ? " (backup pengaman dibuat dulu)." : " TANPA backup pengaman!") : "\n(database baru)")
-                + "\n\nUntuk keamanan, ketik dalam 3 menit:\n/konfirmasi " + code);
+                + "\n\nUntuk keamanan, ketik dalam 3 menit kode ini diikuti PIN panel:\n/konfirmasi " + code + " &lt;PIN&gt;\n<i>Pesan berisi PIN dihapus otomatis dari chat.</i>");
         }
 
         BotMsg LogList()
@@ -369,10 +375,10 @@ namespace SqlBackupDesk
 
         BotMsg Help()
         {
-            return new BotMsg("❓ <b>Bantuan SqlBackupDesk</b>\n\nKetuk tombol di menu. Perintah ketik juga bisa:\n\n" +
+            return new BotMsg("❓ <b>Bantuan SQLBackupRestore</b>\n\nKetuk tombol di menu. Perintah ketik juga bisa:\n\n" +
                 "/start – menu utama dan ringkasan\n/status – status semua job\n/jobs – daftar job backup\n/backup &lt;no&gt; – jalankan Backup\n/backup &lt;no&gt; bc – Backup Before Closing\n/backup &lt;no&gt; ac – Backup After Closing\n/log &lt;no&gt; – log terakhir job\n\n" +
-                "<b>RESTORE</b>\n/restorejobs – daftar job restore\n/restore &lt;no&gt; – lihat file backup terbaru\n/restore &lt;no&gt; &lt;file&gt; – siapkan restore file itu\n/konfirmasi &lt;kode&gt; – jalankan restore\n\n" +
-                "Contoh: /backup 1\n<i>Restore selalu meminta kode 6 digit agar tidak terjadi karena salah ketuk.</i>").Row("« Menu", "m");
+                "<b>RESTORE</b>\n/restorejobs – daftar job restore\n/restore &lt;no&gt; – lihat file backup terbaru\n/restore &lt;no&gt; &lt;file&gt; – siapkan restore file itu\n/konfirmasi &lt;kode&gt; &lt;PIN&gt; – jalankan restore\n\n" +
+                "Contoh: /backup 1\n<i>Restore meminta kode 6 digit dan PIN panel; pesan berisi PIN dihapus otomatis.</i>").Row("« Menu", "m");
         }
 
         // ---------------- results & live progress ----------------
@@ -398,7 +404,7 @@ namespace SqlBackupDesk
                 var ex = Explain(r.Error); if (ex != null) sb.Append("💡 " + H(ex) + "\n");
             }
             if (!restore && r.Bytes > 0) sb.Append("\nTotal <b>" + H(Util.Size(r.Bytes)) + "</b>");
-            sb.Append("\n<i>SqlBackupDesk · " + H(Environment.MachineName) + "</i>");
+            sb.Append("\n<i>SQLBackupRestore · " + H(Environment.MachineName) + "</i>");
             return sb.ToString();
         }
         static BotMsg Result(Job j, RunRecord r)
@@ -553,6 +559,9 @@ namespace SqlBackupDesk
                         lock (pending) { if (!pending.TryGetValue(chat, out pd)) pd = null; pending.Remove(chat); }
                         if (pd == null || pd.Expires < DateTime.UtcNow) return new BotMsg("Tidak ada restore yang menunggu atau waktunya habis. Ulangi /restore.");
                         if (parts.Length < 2 || parts[1] != pd.Code) return new BotMsg("Kode salah. Restore dibatalkan, ulangi /restore.");
+                        // faktor kedua: PIN panel, yang tidak pernah muncul di chat (melindungi bila akun Telegram diambil alih)
+                        if (LockedOut("tg:" + chat)) return new BotMsg("Terlalu banyak PIN salah. Tunggu 10 menit.");
+                        if (parts.Length < 3 || !Util.PinOk(cfg, parts[2])) { Fail("tg:" + chat); return new BotMsg("PIN salah atau belum diketik. Restore dibatalkan, ulangi /restore."); }
                         var job = Store.LoadJob(pd.JobId); if (job == null) return new BotMsg("Job restore sudah dihapus.");
                         Process proc;
                         var err = StartRestore(job, pd.File, "telegram", null, out proc);

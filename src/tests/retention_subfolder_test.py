@@ -3,12 +3,12 @@ other databases' files and foreign files are kept."""
 import json, os, shutil, subprocess, uuid
 from pathlib import Path
 
-EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SqlBackupDesk.exe")
+EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SQLBackupRestore.exe")
 SERVER = os.environ.get("SBD_TEST_SERVER", r"lpc:.\SQLTEST")
 SRVDIR = os.path.join(os.environ.get("SBD_TEST_BACKUP_DIR", r"C:\SQLTEST\Backup"), "HSB_RetTest")
 TMP = Path(os.environ.get("TMPDIR", r"C:\Temp"))
 DATA, DEST, DB = TMP / "hsb-ret-data", TMP / "hsb-ret-dest", "HSB_RetTest"
-ENV = dict(os.environ, SQLBACKUPDESK_DATA=str(DATA))
+ENV = dict(os.environ, SQLBACKUPRESTORE_DATA=str(DATA))
 
 def sql(q):
     r = subprocess.run(["sqlcmd", "-S", SERVER, "-E", "-C", "-b", "-Q", q], capture_output=True, text=True)

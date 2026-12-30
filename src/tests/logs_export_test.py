@@ -2,7 +2,7 @@
 import json, os, subprocess, shutil, csv
 from pathlib import Path
 
-EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SqlBackupDesk.exe")
+EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SQLBackupRestore.exe")
 TMP = Path(os.environ.get("TMPDIR", r"C:\Temp"))
 DATA, OUT = TMP / "hsb-logx-data", TMP / "hsb-logx-out"
 
@@ -13,7 +13,7 @@ RUNS = [("2026-12-21T23:00:00", "A", "ok"), ("2026-12-23T16:00:00", "A", "ok"), 
 
 def export(per, date, name, job=None):
     args = [EXE, "--export-logs", per, date, str(OUT / name)] + (["--job", job] if job else [])
-    out = subprocess.run(args, env=dict(os.environ, SQLBACKUPDESK_DATA=str(DATA)), capture_output=True, text=True, errors="replace")
+    out = subprocess.run(args, env=dict(os.environ, SQLBACKUPRESTORE_DATA=str(DATA)), capture_output=True, text=True, errors="replace")
     print(per, date, job or "", "->", out.stdout.strip()); assert out.returncode == 0
     return int(out.stdout.split()[0]), (OUT / name).read_text(encoding="utf-8-sig")
 

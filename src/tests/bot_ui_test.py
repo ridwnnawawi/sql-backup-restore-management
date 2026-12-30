@@ -19,7 +19,7 @@ class Html(HTMLParser):
         if not self.stack or self.stack.pop() != t: self.err.append("unbalanced " + t)
 
 def main():
-    env = dict(screenshots.build_data(), SQLBACKUPDESK_BOT_HTML="1", PYTHONIOENCODING="utf-8")
+    env = dict(screenshots.build_data(), SQLBACKUPRESTORE_BOT_HTML="1", PYTHONIOENCODING="utf-8")
     runs = sorted((screenshots.DATA / "runs").glob("*.json"), key=os.path.getmtime)
     last = json.loads(runs[-1].read_text(encoding="utf-8-sig"))
     cmds = ["/start", "/status", "/jobs", "#j:" + A1, "#r:" + A1, "#l:" + A1, "#rl", "/help", "/xyz", "#prog:%s:%s" % (last["JobId"], last["Id"]), "#lg", "#j:nope", "/backup 99", "/backup 1 xx"]

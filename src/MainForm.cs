@@ -1,4 +1,4 @@
-// SqlBackupDesk - main window
+// SQLBackupRestore - main window
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -9,7 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public partial class MainForm : Form
     {
@@ -34,7 +34,7 @@ namespace SqlBackupDesk
         {
             startHidden = hidden;
             AutoScaleMode = AutoScaleMode.None;
-            Text = AppInfo.Name + " · Backup & Restore SQL Server";
+            Text = AppInfo.Title + (string.IsNullOrEmpty(AppInfo.Org) ? "" : " · " + AppInfo.Org);
             Font = Theme.F(14); BackColor = Theme.Bg; KeyPreview = true;
             MinimumSize = new Size(Theme.S(1080), Theme.S(680));
             var wa = Screen.PrimaryScreen.WorkingArea;
@@ -108,9 +108,9 @@ namespace SqlBackupDesk
             Resize += (s, e) => DoLayout();
 
             // tray
-            tray = new NotifyIcon { Icon = Icon, Text = AppInfo.Name, Visible = !Headless };
+            tray = new NotifyIcon { Icon = Icon, Text = AppInfo.Title, Visible = !Headless };
             var menu = new ContextMenuStrip();
-            menu.Items.Add("Buka " + AppInfo.Name, null, (s, e) => ShowMain());
+            menu.Items.Add("Buka " + AppInfo.Title, null, (s, e) => ShowMain());
             menu.Items.Add("Pengaturan…", null, (s, e) => { ShowMain(); OpenSettings(); });
             menu.Items.Add("Akses dari HP…", null, (s, e) => { ShowMain(); Windows2.Remote(this, remote); });
             menu.Items.Add("Cek update…", null, (s, e) => { ShowMain(); CheckUpdate(true); });
@@ -143,7 +143,7 @@ namespace SqlBackupDesk
             }
             poll.Start();
             // modern UI (WebView2) unless disabled; classic WinForms UI stays as fallback
-            if ((!Headless && ScreenshotPath == null || ShotWeb != null) && Environment.GetEnvironmentVariable("SQLBACKUPDESK_CLASSIC") != "1" && !st.ClassicUi)
+            if ((!Headless && ScreenshotPath == null || ShotWeb != null) && Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_CLASSIC") != "1" && !st.ClassicUi)
                 StartWeb();
             if (ShotWeb != null) ShotWebTick();
             if (!Headless && ScreenshotPath == null && Updater.Configured)
@@ -173,7 +173,7 @@ namespace SqlBackupDesk
         bool updateBalloon;
         public void CheckUpdate(bool manual)
         {
-            if (!Updater.Configured) { if (manual) MessageBox.Show(this, "Alamat update belum diatur di versi ini.", AppInfo.Name); return; }
+            if (!Updater.Configured) { if (manual) MessageBox.Show(this, "Alamat update belum diatur di versi ini.", AppInfo.Title); return; }
             if (manual) SetStatus("Memeriksa update…");
             Task.Run(() => Updater.Check()).ContinueWith(t =>
             {
@@ -181,14 +181,14 @@ namespace SqlBackupDesk
                 {
                     BeginInvoke(new Action(() =>
                     {
-                        if (t.Exception != null) { if (manual) { SetStatus("Cek update gagal."); MessageBox.Show(this, t.Exception.InnerException.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning); } return; }
+                        if (t.Exception != null) { if (manual) { SetStatus("Cek update gagal."); MessageBox.Show(this, t.Exception.InnerException.Message, AppInfo.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning); } return; }
                         var u = t.Result;
-                        if (u == null) { SetPendingUpdate(null); if (manual) { SetStatus("Sudah versi terbaru."); MessageBox.Show(this, AppInfo.Name + " v" + AppInfo.Version + " sudah versi terbaru.", AppInfo.Name); } return; }
+                        if (u == null) { SetPendingUpdate(null); if (manual) { SetStatus("Sudah versi terbaru."); MessageBox.Show(this, AppInfo.Title + " v" + AppInfo.Version + " sudah versi terbaru.", AppInfo.Title); } return; }
                         if (!manual && u.Version == Store.Settings().SkipVersion) return;
                         SetPendingUpdate(u);
                         SetStatus("Versi baru v" + u.Version + " tersedia. Klik Pengaturan → Update aplikasi.");
                         if (manual) OpenUpdate(u);
-                        else if (!updateBalloon) { updateBalloon = true; tray.ShowBalloonTip(5000, AppInfo.Name, "Versi baru v" + u.Version + " tersedia. Buka aplikasi lalu klik Pengaturan → Update aplikasi.", ToolTipIcon.Info); }
+                        else if (!updateBalloon) { updateBalloon = true; tray.ShowBalloonTip(5000, AppInfo.Title, "Versi baru v" + u.Version + " tersedia. Buka aplikasi lalu klik Pengaturan → Update aplikasi.", ToolTipIcon.Info); }
                     }));
                 }
                 catch { }
@@ -207,6 +207,7 @@ namespace SqlBackupDesk
             if (pick == "update") { if (pendingUpdate != null) OpenUpdate(pendingUpdate); else CheckUpdate(true); }
             else if (pick == "remote") Windows2.Remote(this, remote);
             else if (pick == "help") Windows2.Help(this);
+            else if (pick == "look") { if (Windows2.Look(this)) { Text = AppInfo.Title + (string.IsNullOrEmpty(AppInfo.Org) ? "" : " · " + AppInfo.Org); Invalidate(true); SetStatus("Nama kantor dan warna disimpan."); } }
             else if (pick == "modern") { var s = Store.Settings(); s.ClassicUi = false; Store.SaveSettings(s); StartWeb(); }
         }
         void OpenUpdate(UpdateInfo u)
@@ -227,7 +228,7 @@ namespace SqlBackupDesk
             base.OnShown(e);
             if (ScreenshotPath != null)
             {
-                var fakeUpd = Environment.GetEnvironmentVariable("SQLBACKUPDESK_SHOT_UPDATE");
+                var fakeUpd = Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_SHOT_UPDATE");
                 if (!string.IsNullOrEmpty(fakeUpd)) SetPendingUpdate(new UpdateInfo { Version = fakeUpd });
                 Application.DoEvents();
                 using (var bmp = new Bitmap(Width, Height)) { DrawToBitmap(bmp, new Rectangle(0, 0, Width, Height)); bmp.Save(ScreenshotPath); }
@@ -242,7 +243,7 @@ namespace SqlBackupDesk
         void ExitApp()
         {
             var running = runs.Any(r => r.State == "run");
-            if (running && MessageBox.Show(this, "Ada job yang sedang berjalan. Job tetap berjalan di latar belakang walau aplikasi ditutup. Keluar?", AppInfo.Name, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            if (running && MessageBox.Show(this, "Ada job yang sedang berjalan. Job tetap berjalan di latar belakang walau aplikasi ditutup. Keluar?", AppInfo.Title, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
             exiting = true; Close();
         }
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -250,7 +251,7 @@ namespace SqlBackupDesk
             if (!exiting && e.CloseReason == CloseReason.UserClosing && Store.Settings().CloseToTray)
             {
                 e.Cancel = true; Hide();
-                if (!trayTipShown) { trayTipShown = true; tray.ShowBalloonTip(3000, AppInfo.Name, "Aplikasi tetap berjalan di tray untuk akses HP. Klik kanan ikon untuk keluar.", ToolTipIcon.Info); }
+                if (!trayTipShown) { trayTipShown = true; tray.ShowBalloonTip(3000, AppInfo.Title, "Aplikasi tetap berjalan di tray untuk akses HP. Klik kanan ikon untuk keluar.", ToolTipIcon.Info); }
                 return;
             }
             remote.Stop(); poll.Stop(); tray.Visible = false; tray.Dispose();
@@ -314,10 +315,10 @@ namespace SqlBackupDesk
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
             using (var logo = Theme.Logo(Theme.S(44))) g.DrawImage(logo, Theme.S(18), Theme.S(24));
-            Theme.Text(g, "SqlBackupDesk", Theme.F(19, true), Color.White, new Rectangle(Theme.S(72), Theme.S(22), SW - Theme.S(76), Theme.S(28)), Theme.Left);
+            Theme.Text(g, "SQLBackupRestore", Theme.F(19, true), Color.White, new Rectangle(Theme.S(72), Theme.S(22), SW - Theme.S(76), Theme.S(28)), Theme.Left);
             Theme.Text(g, "Backup & Restore SQL Server", Theme.F(12.5f), Theme.SideMuted, new Rectangle(Theme.S(72), Theme.S(48), SW - Theme.S(76), Theme.S(20)), Theme.Left);
             using (var p = new Pen(Theme.Side3)) g.DrawLine(p, Theme.S(16), side.Height - Theme.S(90), SW - Theme.S(16), side.Height - Theme.S(90));
-            Theme.Text(g, "v" + AppInfo.Version + " · " + AppInfo.Org, Theme.F(11.5f), Theme.SideMuted, new Rectangle(Theme.S(20), side.Height - Theme.S(34), SW - Theme.S(30), Theme.S(24)), Theme.Left);
+            Theme.Text(g, "v" + AppInfo.Version + (string.IsNullOrEmpty(AppInfo.Org) ? "" : " · " + AppInfo.Org), Theme.F(11.5f), Theme.SideMuted, new Rectangle(Theme.S(20), side.Height - Theme.S(34), SW - Theme.S(30), Theme.S(24)), Theme.Left);
         }
         void PaintHeader(object s, PaintEventArgs e)
         {
@@ -380,7 +381,7 @@ namespace SqlBackupDesk
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
             int cx = empty.Width / 2, cy = empty.Height / 2 - Theme.S(80);
             using (var logo = Theme.Logo(Theme.S(84))) g.DrawImage(logo, cx - Theme.S(42), cy - Theme.S(42));
-            Theme.Text(g, "Selamat datang di SqlBackupDesk", Theme.Semi(24), Theme.Ink, new Rectangle(0, cy + Theme.S(56), empty.Width, Theme.S(36)), Theme.Center);
+            Theme.Text(g, "Selamat datang di SQLBackupRestore", Theme.Semi(24), Theme.Ink, new Rectangle(0, cy + Theme.S(56), empty.Width, Theme.S(36)), Theme.Center);
             Theme.Text(g, "Backup otomatis SQL Server ke folder, NAS dan FTP · restore berantai · pantau dari HP", Theme.F(14), Theme.Muted, new Rectangle(0, cy + Theme.S(94), empty.Width, Theme.S(26)), Theme.Center);
         }
 
@@ -507,7 +508,7 @@ namespace SqlBackupDesk
                 if (done != null)
                 {
                     SetStatus(current.Name + " · " + Util.ModeName(done.Type) + " " + Util.StateName(done.State).ToLowerInvariant() + " · " + Nice(done.End));
-                    if (!Visible) tray.ShowBalloonTip(4000, AppInfo.Name, current.Name + ": " + Util.StateName(done.State), done.State == "ok" ? ToolTipIcon.Info : ToolTipIcon.Warning);
+                    if (!Visible) tray.ShowBalloonTip(4000, AppInfo.Title, current.Name + ": " + Util.StateName(done.State), done.State == "ok" ? ToolTipIcon.Info : ToolTipIcon.Warning);
                 }
             }
             runProg = runs.Where(r => r.State == "run").ToDictionary(r => r.Id, r => LogProgress.Parse(Store.ReadLog(r.Id)));
@@ -597,7 +598,7 @@ namespace SqlBackupDesk
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Jadwal gagal didaftarkan ke Task Scheduler:\n\n" + ex.Message + (current.RunLoggedOff ? "\n\nPeriksa pengguna/kata sandi Windows. Mode tanpa login mungkin butuh hak 'Log on as a batch job'." : ""), AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "Jadwal gagal didaftarkan ke Task Scheduler:\n\n" + ex.Message + (current.RunLoggedOff ? "\n\nPeriksa pengguna/kata sandi Windows. Mode tanpa login mungkin butuh hak 'Log on as a batch job'." : ""), AppInfo.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             return true;
         }
@@ -631,7 +632,7 @@ namespace SqlBackupDesk
             m.Items.Add(new ToolStripSeparator());
             var del = m.Items.Add("Hapus job…", null, (s, e) =>
             {
-                if (MessageBox.Show(this, "Hapus job '" + current.Name + "' beserta jadwal Windows-nya?\nFile backup dan riwayat tidak dihapus.", AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                if (MessageBox.Show(this, "Hapus job '" + current.Name + "' beserta jadwal Windows-nya?\nFile backup dan riwayat tidak dihapus.", AppInfo.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
                 try { Scheduler.Remove(current); } catch { }
                 Store.DeleteJob(current.Id); current = null; LoadJobs(null); SetStatus("Job dihapus.");
             });
@@ -653,8 +654,8 @@ namespace SqlBackupDesk
             if (current == null) return;
             var err = Engine.Validate(current);
             if (err == null && current.IsRestore && string.IsNullOrEmpty(current.PointFile)) err = "Pilih titik restore terlebih dahulu.";
-            if (err != null) { MessageBox.Show(this, err, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
-            if (runs.Any(r => r.State == "run")) { MessageBox.Show(this, "Job ini sedang berjalan.", AppInfo.Name); return; }
+            if (err != null) { MessageBox.Show(this, err, AppInfo.Title, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            if (runs.Any(r => r.State == "run")) { MessageBox.Show(this, "Job ini sedang berjalan.", AppInfo.Title); return; }
             if (current.IsRestore) { if (!Dialogs.ConfirmRestore(this, current)) return; }
             else
             {
@@ -664,7 +665,7 @@ namespace SqlBackupDesk
             }
             Process p;
             try { p = Engine.Launch(current, type, "manual", null, asOf, fileLabel); }
-            catch (Exception ex) { MessageBox.Show(this, "Tidak bisa memulai job: " + ex.Message, AppInfo.Name); return; }
+            catch (Exception ex) { MessageBox.Show(this, "Tidak bisa memulai job: " + ex.Message, AppInfo.Title); return; }
             SetStatus("Job dimulai · " + current.Name);
             // wait briefly for the run record, then open its log
             string runId = null;

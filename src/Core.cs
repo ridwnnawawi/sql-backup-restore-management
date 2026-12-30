@@ -1,4 +1,4 @@
-// SqlBackupDesk - core model, storage, crypto and helpers (.NET Framework 4.8, C# 5)
+// SQLBackupRestore - core model, storage, crypto and helpers (.NET Framework 4.8, C# 5)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,22 +11,25 @@ using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 
 // Identitas file (Properties > Details) dan installer. Dipakai juga oleh Setup.exe yang mengompilasi Core.cs.
-[assembly: System.Reflection.AssemblyCompany(SqlBackupDesk.AppInfo.Publisher)]
-[assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 " + SqlBackupDesk.AppInfo.Publisher)]
-[assembly: System.Reflection.AssemblyProduct(SqlBackupDesk.AppInfo.Name)]
-[assembly: System.Reflection.AssemblyTitle(SqlBackupDesk.AppInfo.Name)]
-[assembly: System.Reflection.AssemblyFileVersion(SqlBackupDesk.AppInfo.Version + ".0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion(SqlBackupDesk.AppInfo.Version)]
+[assembly: System.Reflection.AssemblyCompany(SQLBackupRestore.AppInfo.Publisher)]
+[assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 " + SQLBackupRestore.AppInfo.Publisher)]
+[assembly: System.Reflection.AssemblyProduct(SQLBackupRestore.AppInfo.Title)]
+[assembly: System.Reflection.AssemblyTitle(SQLBackupRestore.AppInfo.Title)]
+[assembly: System.Reflection.AssemblyFileVersion(SQLBackupRestore.AppInfo.Version + ".0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion(SQLBackupRestore.AppInfo.Version)]
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public static class AppInfo
     {
-        public const string Name = "SqlBackupDesk";
-        public const string Version = "2.12";
-        // GitHub "owner/repo" that publishes releases with SqlBackupDesk-Setup.exe + .sig (empty = updates off)
-        public const string UpdateRepo = "ridwnnawawi/sql-backup-desk";
-        public const string Org = "SQL Server";
+        // Name = identitas teknis (folder data, exe, registry, jadwal Windows). Title = nama yang dilihat pengguna.
+        public const string Name = "SQLBackupRestore";
+        public const string Title = "SQL Backup And Restore Management";
+        public const string Version = "3.0";
+        // GitHub "owner/repo" that publishes releases with SQLBackupRestore-Setup.exe + .sig (empty = updates off)
+        public const string UpdateRepo = "ridwnnawawi/sql-backup-restore-management";
+        // Nama kantor dari Pengaturan > Tampilan (kosong = tidak ditampilkan).
+        public static string Org = "";
         public const string Publisher = "Ridwan Nawawi";
     }
 
@@ -183,7 +186,33 @@ namespace SqlBackupDesk
         public string LastFileLabel { get; set; }
         public string WebBlockedIps { get; set; }   // comma separated, blocked from the phone web panel
         public string LastFileDateSetAt { get; set; } // real time when it was used
+        public string OrgName { get; set; }          // nama kantor (Pengaturan > Tampilan); kosong = tidak ditampilkan
+        public string Accent { get; set; }           // warna tema: lihat Palette.Ids
+        public string LegacyTaskPrefix { get; set; } // nama jadwal Windows dari instalasi lama yang dipindahkan (kosong = tidak ada)
         public AppSettings() { UiTheme = "light"; AutoUpdateCheck = true; SkipVersion = ""; WebPort = 8585; PinHash = ""; PinSalt = ""; BotToken = ""; BotChats = ""; CloseToTray = true; }
+    }
+
+    // Warna tema. Semua pasangan lulus WCAG AA (>= 4.5:1) di mode terang dan gelap.
+    // light/dark: brand, brandHover, brandSoft, brandSoftOn, brandOn. side: sidebar klasik (3 tingkat) + aksen tengah.
+    public static class Palette
+    {
+        public const string Default = "biru";
+        public static readonly string[] Ids = { "hijau", "biru", "merah", "oranye", "ungu", "grafit" };
+        public static readonly string[] Labels = { "Hijau", "Biru", "Merah", "Oranye", "Ungu", "Grafit" };
+        static readonly Dictionary<string, string[][]> Map = new Dictionary<string, string[][]>
+        {
+            { "hijau",  new[] { new[] { "#006853", "#005543", "#E3F1EC", "#00513F", "#FFFFFF" }, new[] { "#3FBF9A", "#5ED1AE", "#0F3A2F", "#A9EBD5", "#032B21" }, new[] { "#1B4D3E", "#225A49", "#2C6D59", "#3BAA78" } } },
+            { "biru",   new[] { new[] { "#1D5B9E", "#174C84", "#E5EEF8", "#16477C", "#FFFFFF" }, new[] { "#6FA8E8", "#93BFF0", "#132F4F", "#C4DBF6", "#0A2340" }, new[] { "#1B3A5C", "#22466E", "#2C5682", "#3B7FD0" } } },
+            { "merah",  new[] { new[] { "#B42318", "#912018", "#FDECEA", "#8A1C13", "#FFFFFF" }, new[] { "#F97066", "#FDA29B", "#3D1411", "#FECDCA", "#3A0A06" }, new[] { "#5C1D18", "#6E241E", "#832C25", "#D9453B" } } },
+            { "oranye", new[] { new[] { "#B54708", "#93370D", "#FEF0E6", "#8A3A0B", "#FFFFFF" }, new[] { "#F5A05A", "#F8B57A", "#3B2410", "#FED7AA", "#3A1A04" }, new[] { "#5C3216", "#6E3C1B", "#834822", "#E07B2A" } } },
+            { "ungu",   new[] { new[] { "#6941C6", "#53389E", "#F1ECFB", "#4A2F8F", "#FFFFFF" }, new[] { "#A78BFA", "#C4B5FD", "#2A1E4A", "#DDD6FE", "#1E1240" }, new[] { "#3B2A6B", "#46327E", "#533C94", "#8B5CF6" } } },
+            { "grafit", new[] { new[] { "#344054", "#1D2939", "#EEF1F5", "#263042", "#FFFFFF" }, new[] { "#98A2B3", "#B8C0CC", "#222B38", "#D0D5DD", "#101828" }, new[] { "#263042", "#2E3A4E", "#38465C", "#64748B" } } },
+        };
+        public static string Norm(string id) { return id != null && Map.ContainsKey(id) ? id : Default; }
+        public static string[] Light(string id) { return Map[Norm(id)][0]; }
+        public static string[] Dark(string id) { return Map[Norm(id)][1]; }
+        public static string[] Side(string id) { return Map[Norm(id)][2]; }
+        public static string Label(string id) { return Labels[Array.IndexOf(Ids, Norm(id))]; }
     }
 
     public class RunItem
@@ -233,17 +262,91 @@ namespace SqlBackupDesk
         }
     }
 
+    // ---------- Pindah dari instalasi lama ----------
+    // Penghubung (bridge) instalasi lama menulis import.json di folder data aplikasi ini, lalu aplikasi ini
+    // menyalin job, riwayat, log dan pengaturan saat pertama berjalan di akun Windows pemiliknya.
+    public class ImportSpec
+    {
+        public string From { get; set; }        // folder data lama
+        public string Entropy { get; set; }     // entropy DPAPI aplikasi lama
+        public string Org { get; set; }
+        public string Accent { get; set; }
+        public string TaskPrefix { get; set; }  // awalan nama jadwal Windows lama
+        public bool Autostart { get; set; }
+        public string Result { get; set; }
+    }
+    public static class Migration
+    {
+        public static void ImportIfPending()
+        {
+            var spec = Store.P("import.json");
+            if (!File.Exists(spec)) return;
+            using (var mx = new System.Threading.Mutex(false, "Local\\" + AppInfo.Name + "-import"))
+            {
+                try { mx.WaitOne(TimeSpan.FromMinutes(2)); } catch (System.Threading.AbandonedMutexException) { }
+                try
+                {
+                    if (!File.Exists(spec)) return;
+                    var s = Json.Read<ImportSpec>(File.ReadAllText(spec)) ?? new ImportSpec();
+                    s.Result = Run(s);
+                    Store.WriteAtomic(Store.P("import.done.json"), Json.Write(s));
+                    File.Delete(spec);
+                }
+                finally { try { mx.ReleaseMutex(); } catch { } }
+            }
+        }
+        static string Run(ImportSpec s)
+        {
+            var copied = 0;
+            var fresh = !File.Exists(Store.P("settings.json")) && !Directory.EnumerateFiles(Store.P("jobs"), "*.json").Any();
+            if (fresh && !string.IsNullOrEmpty(s.From) && Directory.Exists(s.From))
+            {
+                var ent = Encoding.UTF8.GetBytes(s.Entropy ?? "");
+                foreach (var f in Directory.GetFiles(s.From, "*", SearchOption.AllDirectories))
+                {
+                    var rel = f.Substring(s.From.TrimEnd('\\').Length).TrimStart('\\');
+                    var top = rel.Split('\\')[0].ToLowerInvariant();
+                    if (top == "bin" || top == "webview2" || rel.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)) continue;
+                    var dst = Store.P(rel);
+                    Directory.CreateDirectory(System.IO.Path.GetDirectoryName(dst));
+                    bool secrets = rel.Equals("settings.json", StringComparison.OrdinalIgnoreCase) || top == "jobs";
+                    if (secrets && rel.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) File.WriteAllText(dst, Store.Reprotect(File.ReadAllText(f), ent), new UTF8Encoding(false));
+                    else File.Copy(f, dst, true);
+                    copied++;
+                }
+            }
+            var st = Store.Settings();
+            if (!string.IsNullOrEmpty(s.Org)) st.OrgName = s.Org.Trim();
+            if (!string.IsNullOrEmpty(s.Accent)) st.Accent = Palette.Norm(s.Accent);
+            if (!string.IsNullOrEmpty(s.TaskPrefix)) st.LegacyTaskPrefix = s.TaskPrefix;
+            if (s.Autostart)
+            {
+                st.StartWithWindows = true;
+                try
+                {
+                    using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                        if (k != null) k.SetValue(AppInfo.Name, "\"" + System.Reflection.Assembly.GetExecutingAssembly().Location + "\" --tray");
+                }
+                catch { }
+            }
+            Store.SaveSettings(st);
+            return (fresh ? copied + " file dipindahkan" : "folder data sudah berisi, file lama tidak disalin") + " · " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        }
+    }
+
     // ---------- Storage ----------
     public static class Store
     {
         public static string Root;
-        static readonly byte[] Entropy = Encoding.UTF8.GetBytes("SqlBackupDesk/2");
+        static readonly byte[] Entropy = Encoding.UTF8.GetBytes("SQLBackupRestore/2");
         public static void Init()
         {
-            Root = Environment.GetEnvironmentVariable("SQLBACKUPDESK_DATA");
+            Root = Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_DATA");
             if (string.IsNullOrEmpty(Root)) Root = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppInfo.Name);
             Directory.CreateDirectory(Root);
             foreach (var d in new[] { "jobs", "runs", "logs" }) Directory.CreateDirectory(System.IO.Path.Combine(Root, d));
+            try { Migration.ImportIfPending(); } catch { }
+            AppInfo.Org = (Settings().OrgName ?? "").Trim();
         }
         public static string P(params string[] parts) { return System.IO.Path.Combine(new[] { Root }.Concat(parts).ToArray()); }
 
@@ -296,7 +399,20 @@ namespace SqlBackupDesk
             try { if (File.Exists(f)) return Json.Read<AppSettings>(File.ReadAllText(f)) ?? new AppSettings(); } catch { }
             return new AppSettings();
         }
-        public static void SaveSettings(AppSettings s) { WriteAtomic(P("settings.json"), Json.Write(s)); }
+        public static void SaveSettings(AppSettings s) { WriteAtomic(P("settings.json"), Json.Write(s)); AppInfo.Org = (s.OrgName ?? "").Trim(); }
+        // Data dari instalasi lama: rahasia DPAPI dibuka dengan entropy lama lalu dikunci ulang dengan entropy aplikasi ini.
+        public static string Reprotect(string json, byte[] oldEntropy)
+        {
+            return Regex.Replace(json, "\"dpapi:([A-Za-z0-9+/=]+)\"", m =>
+            {
+                try
+                {
+                    var plain = ProtectedData.Unprotect(Convert.FromBase64String(m.Groups[1].Value), oldEntropy, DataProtectionScope.CurrentUser);
+                    return "\"dpapi:" + Convert.ToBase64String(ProtectedData.Protect(plain, Entropy, DataProtectionScope.CurrentUser)) + "\"";
+                }
+                catch { return m.Value; }
+            });
+        }
 
         public static void SaveRun(RunRecord r) { WriteAtomic(P("runs", r.Id + ".json"), Json.Write(r)); }
         public static RunRecord LoadRun(string id)
@@ -447,6 +563,28 @@ namespace SqlBackupDesk
             var b = ip.GetAddressBytes();
             return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254) || (b[0] == 100 && b[1] >= 64 && b[1] <= 127);
         }
+        // Jaringan terenkripsi untuk aksi berbahaya (restore): Tailscale (100.64.0.0/10, fd7a:115c:a1e0::/48) atau PC ini sendiri.
+        public static bool IsTailscale(IPAddress ip)
+        {
+            if (IPAddress.IsLoopback(ip)) return true;
+            if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+            var b = ip.GetAddressBytes();
+            if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6) return b[0] == 0xfd && b[1] == 0x7a && b[2] == 0x11 && b[3] == 0x5c && b[4] == 0xa1 && b[5] == 0xe0;
+            return b[0] == 100 && b[1] >= 64 && b[1] <= 127;
+        }
+        // Kode angka acak kriptografis (bukan System.Random).
+        public static string RandomDigits(int n)
+        {
+            var sb = new StringBuilder(); var one = new byte[1];
+            using (var rng = RandomNumberGenerator.Create())
+                while (sb.Length < n) { rng.GetBytes(one); if (one[0] < 250) sb.Append((char)('0' + one[0] % 10)); }
+            return sb.ToString();
+        }
+        public static bool PinOk(AppSettings s, string pin)
+        {
+            if (string.IsNullOrEmpty(s.PinHash) || string.IsNullOrEmpty(pin) || pin.Length < 4) return false;
+            try { return SlowEquals(Convert.FromBase64String(HashPin(pin, s.PinSalt)), Convert.FromBase64String(s.PinHash)); } catch { return false; }
+        }
         public static string HashPin(string pin, string salt)
         {
             using (var k = new Rfc2898DeriveBytes(pin, Convert.FromBase64String(salt), 100000, HashAlgorithmName.SHA256))
@@ -506,7 +644,7 @@ namespace SqlBackupDesk
         public DateTime Time;
         public string Tag;        // FULL | COPY | DIFF | LOG | ? (unknown, read from header)
         public long Size;
-        public bool Foreign;      // not created by SqlBackupDesk (e.g. SQLBackupAndFTP, SSMS)
+        public bool Foreign;      // not created by SQLBackupRestore (e.g. SQLBackupAndFTP, SSMS)
         public bool HeaderRead;
         public bool Zip { get { return Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || Name.EndsWith(".zip.hkenc", StringComparison.OrdinalIgnoreCase); } }
         public bool Enc { get { return Name.EndsWith(".hkenc", StringComparison.OrdinalIgnoreCase); } }
@@ -678,7 +816,7 @@ namespace SqlBackupDesk
             using (var fs = new FileStream(src, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20))
             {
                 var hb = new byte[44];
-                if (fs.Length < 44 + 32 + 16 || fs.Read(hb, 0, 44) != 44 || !hb.Take(8).SequenceEqual(Magic)) throw new Exception("Bukan file terenkripsi SqlBackupDesk.");
+                if (fs.Length < 44 + 32 + 16 || fs.Read(hb, 0, 44) != 44 || !hb.Take(8).SequenceEqual(Magic)) throw new Exception("Bukan file terenkripsi SQLBackupRestore.");
                 int iter = BitConverter.ToInt32(hb, 8);
                 if (iter < 1000 || iter > 10000000) throw new Exception("Header enkripsi tidak valid.");
                 byte[] ek, mk; Keys(pass, hb.Skip(12).Take(16).ToArray(), iter, out ek, out mk);

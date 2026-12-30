@@ -1,5 +1,5 @@
-// Update check via GitHub Releases. Every release must contain SqlBackupDesk-Setup.exe and
-// SqlBackupDesk-Setup.exe.sig (RSA-3072/SHA-256, made with tools\HsbSign.exe). The installer is only
+// Update check via GitHub Releases. Every release must contain SQLBackupRestore-Setup.exe and
+// SQLBackupRestore-Setup.exe.sig (RSA-3072/SHA-256, made with tools\HsbSign.exe). The installer is only
 // started after the signature matches the public key below, so a tampered download is never run.
 using System;
 using System.Collections;
@@ -10,7 +10,7 @@ using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public class UpdateInfo
     {
@@ -21,14 +21,14 @@ namespace SqlBackupDesk
     public static class Updater
     {
         const string PublicKey = "<RSAKeyValue><Modulus>qyXvj6+p+SFoTuw+P/K5KjgFvGabrn7Ub7CzmMQ2fbjB1klI75h4sCdh/96P1XnC7yDZj7za+Ya1zj7kWla7YYwXLZB2El82luPuXUECIeNpCj3H1PvE0njJi448+c5MzciN7DabjMbqFzec1Z8y4QpkG/SwjMa360YzV7lEq4Kyqp+pyvA11VQUltMDxRmdo2d6l9LRUgdehhv/5J9MjNssj70B9AQcNJ7E7e/VvgR5uK8m4m2T2SS5Irn2saod2hsN/lVDw1slAKA3TouWKpJ0tni8gOpu95zpWyobLBfSu8w7DJ6+cKpyKZQMCZZfhIdgXeFtr2DGTWtzzOHqiSowD3LhstT/hLo5D95zkdTW83kzV0wkiIJvr4gKkhtQYgK6RqsjIT9rncfCX7oTV+Zm6vZp3AoXAq72AZzZ5UQ+cywwXnHEd+LQwbOXFpL/T3PBIz4C9rOhokz3Hc0O79NvgUmfG9l093lvLoACSMaP4UoubOm3UwqVCKRDFLxx</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
-        const string SetupAsset = "SqlBackupDesk-Setup.exe";
+        const string SetupAsset = "SQLBackupRestore-Setup.exe";
 
         public static bool Configured { get { return !string.IsNullOrEmpty(FeedUrl); } }
         static string FeedUrl
         {
             get
             {
-                var env = Environment.GetEnvironmentVariable("SQLBACKUPDESK_UPDATE_URL");
+                var env = Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_UPDATE_URL");
                 if (!string.IsNullOrEmpty(env)) return env;
                 return string.IsNullOrEmpty(AppInfo.UpdateRepo) ? null : "https://api.github.com/repos/" + AppInfo.UpdateRepo + "/releases/latest";
             }
@@ -108,7 +108,7 @@ namespace SqlBackupDesk
         // Downloads into a fresh temp folder and verifies the signature. Returns the verified installer path.
         public static string Download(UpdateInfo u, Action<int> progress)
         {
-            var dir = Path.Combine(Path.GetTempPath(), "SqlBackupDesk-update-" + Util.RandomHex(4));
+            var dir = Path.Combine(Path.GetTempPath(), "SQLBackupRestore-update-" + Util.RandomHex(4));
             Directory.CreateDirectory(dir);
             var file = Path.Combine(dir, SetupAsset);
             string sig;
@@ -128,21 +128,43 @@ namespace SqlBackupDesk
                 try { File.Delete(file); } catch { }
                 throw new Exception("Tanda tangan installer TIDAK cocok. Update dibatalkan demi keamanan (file mungkin rusak atau dipalsukan).");
             }
+            // Versi di dalam installer ikut ditandatangani (bagian dari file). Tolak installer lama yang diberi tag baru (downgrade).
+            var inner = Parse(System.Diagnostics.FileVersionInfo.GetVersionInfo(file).FileVersion);
+            var want = Parse(u.Version);
+            if (inner.Major != want.Major || inner.Minor != want.Minor || !(inner > Parse(AppInfo.Version)))
+            {
+                try { File.Delete(file); } catch { }
+                throw new Exception("Versi di dalam installer (" + inner.Major + "." + inner.Minor + ") tidak sesuai rilis v" + u.Version + " atau tidak lebih baru. Update dibatalkan demi keamanan.");
+            }
+            using (var f = File.OpenRead(file)) using (var sha = SHA256.Create()) verified[file] = Convert.ToBase64String(sha.ComputeHash(f));
             return file;
         }
 
-        // Other SqlBackupDesk processes (scheduled/manual backup or restore) still running?
+        // Other SQLBackupRestore processes (scheduled/manual backup or restore) still running?
         public static bool BusyElsewhere()
         {
             int me = Process.GetCurrentProcess().Id;
             return Process.GetProcessesByName(AppInfo.Name).Any(p => p.Id != me);
         }
 
+        static readonly Dictionary<string, string> verified = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
         // Starts the verified installer (asks for admin via UAC). The caller exits right after.
+        // File dikunci (tidak bisa ditulis/dihapus proses lain) dan dicek ulang hash-nya sampai installer berjalan.
         public static void Launch(string setup)
         {
+            string hash;
+            if (!verified.TryGetValue(setup, out hash)) throw new Exception("Installer belum diverifikasi.");
+            using (var guard = new FileStream(setup, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                using (var sha = SHA256.Create()) if (Convert.ToBase64String(sha.ComputeHash(guard)) != hash) throw new Exception("Installer berubah setelah diverifikasi. Update dibatalkan.");
+                Start(setup);
+            }
+        }
+        static void Start(string setup)
+        {
             var args = "/S /update /relaunch";
-            var tr = Environment.GetEnvironmentVariable("SQLBACKUPDESK_SETUP_TESTROOT");
+            var tr = Environment.GetEnvironmentVariable("SQLBACKUPRESTORE_SETUP_TESTROOT");
             if (!string.IsNullOrEmpty(tr)) { Process.Start(new ProcessStartInfo(setup, args + " /test-root \"" + tr + "\"") { UseShellExecute = false }); return; }
             Process.Start(new ProcessStartInfo(setup, args) { UseShellExecute = true, Verb = "runas" });
         }

@@ -1,4 +1,4 @@
-// HsbSign - signing tool for SqlBackupDesk updates (NOT shipped to users).
+// HsbSign - signing tool for SQLBackupRestore updates (NOT shipped to users).
 //   HsbSign keygen <folder>                 -> update-private.xml (keep secret!) + update-public.xml
 //   HsbSign sign <file> <update-private.xml> -> <file>.sig (base64 RSA-3072 / SHA-256)
 //   HsbSign verify <file> <update-public.xml>

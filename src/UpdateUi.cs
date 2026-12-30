@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public static class UpdateUi
     {
@@ -13,7 +13,7 @@ namespace SqlBackupDesk
         public static bool Show(IWin32Window owner, UpdateInfo u)
         {
             var st = Store.Settings();
-            var d = new FormDialog("Update tersedia", AppInfo.Name + " v" + u.Version + " sudah rilis · versi Anda v" + AppInfo.Version, 660);
+            var d = new FormDialog("Update tersedia", AppInfo.Title + " v" + u.Version + " sudah rilis · versi Anda v" + AppInfo.Version, 660);
             var notes = new TextBox
             {
                 Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.FixedSingle, BackColor = Theme.Field,

@@ -3,7 +3,7 @@ logout removes the device, and the dialogs render. No SQL needed. Usage: python 
 import base64, hashlib, http.cookiejar, json, os, shutil, subprocess, sys, time, urllib.request
 from pathlib import Path
 
-EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SqlBackupDesk.exe")
+EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SQLBackupRestore.exe")
 DATA = Path(os.environ.get("TMPDIR", r"C:\Temp")) / "hsb-devices-data"
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else DATA / "shots")
 PORT, PIN = 18597, "246810"
@@ -28,7 +28,7 @@ def main():
     (DATA / "settings.json").write_text(json.dumps({"WebEnabled": True, "WebPort": PORT, "PinSalt": base64.b64encode(salt).decode(),
         "PinHash": base64.b64encode(hashlib.pbkdf2_hmac("sha256", PIN.encode(), salt, 100000, 32)).decode(),
         "BotEnabled": False, "BotChats": "123456789", "CloseToTray": True}), encoding="utf-8")
-    env = dict(os.environ, SQLBACKUPDESK_DATA=str(DATA), SQLBACKUPDESK_SHOT_WAIT="4000")
+    env = dict(os.environ, SQLBACKUPRESTORE_DATA=str(DATA), SQLBACKUPRESTORE_SHOT_WAIT="4000")
     p = subprocess.Popen([EXE, "--shot-remote", str(OUT / "d-remote.png")], env=env, stdout=subprocess.PIPE, text=True, encoding="cp1252", errors="replace")
     time.sleep(1.2)
     phone, laptop = session(PHONE), session(LAPTOP)

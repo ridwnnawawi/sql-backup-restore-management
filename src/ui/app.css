@@ -335,3 +335,18 @@ select.inp{appearance:auto;padding-right:6px;cursor:pointer}
 .btn-danger-ghost{background:none;border-color:color-mix(in srgb,var(--danger) 40%,var(--border));color:var(--danger)}
 .btn-danger-ghost:hover{background:var(--danger-soft);border-color:var(--danger)}
 td.nowrap{white-space:nowrap}
+
+/* ================= warna tema (Pengaturan > Nama kantor & warna) ================= */
+.logo-bg{fill:var(--brand)}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px}
+.swatches button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--foreground);font:inherit;font-size:12.5px;cursor:pointer}
+.swatches button:hover{border-color:var(--border-strong)}
+.swatches button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.swatches button[aria-checked="true"]{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand);font-weight:600}
+.sw{display:block;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw-hijau{background:#006853}.sw-biru{background:#1D5B9E}.sw-merah{background:#B42318}.sw-oranye{background:#B54708}.sw-ungu{background:#6941C6}.sw-grafit{background:#344054}
+.dark .sw-hijau{background:#3FBF9A}.dark .sw-biru{background:#6FA8E8}.dark .sw-merah{background:#F97066}.dark .sw-oranye{background:#F5A05A}.dark .sw-ungu{background:#A78BFA}.dark .sw-grafit{background:#98A2B3}
+.fld{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.fld .lab{font-size:13px;color:var(--muted-foreground)}
+.fld input{height:36px;padding:0 10px;border:1px solid var(--input);border-radius:8px;background:var(--card);color:var(--foreground);font:inherit}
+.fld input:focus-visible{outline:2px solid var(--ring);outline-offset:1px}

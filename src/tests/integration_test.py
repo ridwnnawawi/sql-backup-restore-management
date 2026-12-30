@@ -3,13 +3,13 @@ registration and the phone web panel (login, state, run). Uses local .\\SQLTEST 
 import re, base64, hashlib, json, os, shutil, subprocess, sys, time, uuid, urllib.request, urllib.error, http.cookiejar
 from pathlib import Path
 
-EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SqlBackupDesk.exe")
+EXE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))), r"SQLBackupRestore.exe")
 SERVER = os.environ.get("SBD_TEST_SERVER", r"lpc:.\SQLTEST")
 TMP = Path(os.environ.get("TMPDIR", r"C:\Temp"))
 DATA, DEST = TMP / "hsb-it-data", TMP / "hsb-it-dest"
 SRVDIR = os.path.join(os.environ.get("SBD_TEST_BACKUP_DIR", r"C:\SQLTEST\Backup"), "HSB_SelfTest2")
 DB = "HSB_SelfTest2"; PORT = 18585; PIN = "246810"
-ENV = dict(os.environ, SQLBACKUPDESK_DATA=str(DATA), SQLBACKUPDESK_BIND="127.0.0.1")
+ENV = dict(os.environ, SQLBACKUPRESTORE_DATA=str(DATA), SQLBACKUPRESTORE_BIND="127.0.0.1")
 
 def sql(q, db="master"):
     r = subprocess.run(["sqlcmd", "-S", SERVER, "-E", "-C", "-d", db, "-b", "-h", "-1", "-W", "-Q", "SET NOCOUNT ON;" + q], capture_output=True, text=True)
@@ -50,13 +50,13 @@ def main():
     # Task Scheduler via COM
     out = subprocess.run([EXE, "--apply-schedule", jid], env=ENV, capture_output=True, text=True)
     print("schedule apply:", out.returncode, out.stdout.strip())
-    q = subprocess.run(["schtasks", "/Query", "/FO", "LIST", "/V", "/TN", f"SqlBackupDesk-{jid}-full"], capture_output=True, text=True, errors="replace").stdout
-    ql = subprocess.run(["schtasks", "/Query", "/FO", "LIST", "/V", "/TN", f"SqlBackupDesk-{jid}-log"], capture_output=True, text=True, errors="replace").stdout
+    q = subprocess.run(["schtasks", "/Query", "/FO", "LIST", "/V", "/TN", f"SQLBackupRestore-{jid}-full"], capture_output=True, text=True, errors="replace").stdout
+    ql = subprocess.run(["schtasks", "/Query", "/FO", "LIST", "/V", "/TN", f"SQLBackupRestore-{jid}-log"], capture_output=True, text=True, errors="replace").stdout
     for line in (q + ql).splitlines():
         if any(k in line for k in ("TaskName", "Next Run", "Task To Run", "Schedule Type", "Days", "Start Time", "Repeat: Every")): print("  ", line.strip())
     assert "--run " + jid + " --type full" in q and "--type log" not in ql, "only the Full task is registered"
     subprocess.run([EXE, "--remove-schedule", jid], env=ENV, check=True)
-    gone = subprocess.run(["schtasks", "/Query", "/TN", f"SqlBackupDesk-{jid}-full"], capture_output=True, text=True, errors="replace")
+    gone = subprocess.run(["schtasks", "/Query", "/TN", f"SQLBackupRestore-{jid}-full"], capture_output=True, text=True, errors="replace")
     assert gone.returncode != 0, "task should be removed"
 
     # Web panel
@@ -81,7 +81,7 @@ def main():
             try:
                 with op.open(req, timeout=10) as resp: return resp.status, resp.read().decode()
             except urllib.error.HTTPError as e: return e.code, e.read().decode()
-        st, html = call("/", hdr=False); print("GET /", st, len(html)); assert st == 200 and "SqlBackupDesk" in html
+        st, html = call("/", hdr=False); print("GET /", st, len(html)); assert st == 200 and "SQL Backup And Restore Management" in html
         assert call("/api/state")[0] == 401
         assert call("/api/login", {"pin": "000000"})[0] == 401
         assert call("/api/login", {"pin": PIN}, hdr=False)[0] == 403, "missing CSRF header must be rejected"
@@ -111,14 +111,15 @@ def main():
         web_restore_id = rec["Id"]
 
         # restore from Telegram (bot commands simulated in-process, no Telegram network)
-        out = subprocess.run([EXE, "--bot-sim", "/restorejobs", "/restore 1", "/restore 1 1", "/konfirmasi 000000", "/konfirmasi 123456", "/restore 1 1", "/konfirmasi {code}"],
+        out = subprocess.run([EXE, "--bot-sim", "/restorejobs", "/restore 1", "/restore 1 1", "/konfirmasi 000000", "/konfirmasi 123456", "/restore 1 1", "/konfirmasi {code} 999999", "/restore 1 1", "/konfirmasi {code}", "/restore 1 1", "/konfirmasi {code} " + PIN],
                              env=ENV, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
         replies = [x[2:-2] for x in out.split("\n") if x.startswith("<<")]; [print("  bot:", x[:150]) for x in replies]
         assert "IT restore HP" in replies[0] and "TIMPA" in replies[0]
         assert newest[:20] in replies[1] or "1. " in replies[1]
         assert "KONFIRMASI RESTORE" in replies[2] and "DITIMPA" in replies[2]
         assert "Kode salah" in replies[3] and "Tidak ada restore" in replies[4], "wrong code must cancel"
-        assert "dimulai" in replies[6], replies[6]
+        assert "PIN salah" in replies[6] and "PIN salah" in replies[8], "right code without/with wrong PIN must cancel"
+        assert "dimulai" in replies[10], replies[10]
         for _ in range(90):
             time.sleep(1); rec, log = last_run()
             if rec["Id"] != web_restore_id and rec["Kind"] == "restore" and rec["State"] != "run": break

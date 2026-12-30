@@ -1,4 +1,4 @@
-// SqlBackupDesk - shows FormDialog windows (step dialogs, confirmations, log, update) inside the modern UI.
+// SQLBackupRestore - shows FormDialog windows (step dialogs, confirmations, log, update) inside the modern UI.
 // The WinForms controls stay the model: the page mirrors them and writes edits back into the controls, so every
 // existing event handler, validation, async test button and nested dialog keeps working unchanged.
 using System;
@@ -11,7 +11,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace SqlBackupDesk
+namespace SQLBackupRestore
 {
     public partial class MainForm
     {
@@ -221,7 +221,7 @@ namespace SqlBackupDesk
                 return O("t", "cards", "id", Cid(w, c), "en", lb.Enabled, "h", h, "sel", lb.SelectedIndex,
                     "items", lb.Items.Cast<object>().Select(x =>
                     {
-                        var ds = x as SqlBackupDesk.Destination;
+                        var ds = x as SQLBackupRestore.Destination;
                         if (ds == null) return (object)O("title", lb.GetItemText(x), "sub", "", "icon", "", "on", true);
                         bool ftp = ds.Type == "ftp";
                         return (object)O("title", (ftp ? "FTP" + (ds.Ftps ? "S" : "") + " · " : "Folder / NAS · ") + (ds.Enabled ? "aktif" : "nonaktif"),
